@@ -1,15 +1,12 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#070913">
-<title>Hisaab Kitaab</title>
-<!-- Hisaab Kitaab (29 Nov 2026): sheet ki copy, sirf dekhne ke liye. Data is page mein NAHI hai: wo hisaab_data.json mein taale (AES-256-GCM) ke andar hai
-     aur code daalne par isi phone ke browser mein khulta hai. Bina code ke file sirf bematlab akshar hai.
-     7 Dec 2026: chhaant (filter). Daav aur naye "Poora khata" tab mein tarikh / din / market / model / khel / khaiwala / result / rakam / shabd se chhaant, jod (group) aur kram;
-     sheet ki har tab mein dhoondna aur lambi list mein column ki chhaant; Saar ki table se seedha daav. Taale ka code nahi badla. -->
+<title>Hisaab Tracker</title>
+<!-- Encrypted Account Viewer & Live Phone Bet Merger (AES-256-GCM + PBKDF2-SHA256) -->
 <style>
 :root{--bg:#070913;--card:#0f172a;--card2:#0b1222;--border:#1e293b;--primary:#3b82f6;--gold:#f59e0b;--green:#34d399;--red:#f87171;--text:#f8fafc;--muted:#94a3b8}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -17,9 +14,9 @@
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;font-size:14px;line-height:1.45;min-height:100vh}
 a{color:#93c5fd;text-decoration:none}
-.wrap{max-width:900px;margin:0 auto;padding:12px 12px 70px}
+.wrap{max-width:940px;margin:0 auto;padding:12px 12px 70px}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.top .ttl{flex:1;font-weight:800;letter-spacing:1px;font-size:15px;white-space:nowrap;overflow:hidden;background:linear-gradient(135deg,#60a5fa,#a855f7,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.top .ttl{flex:1;font-weight:800;letter-spacing:1px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(135deg,#60a5fa,#a855f7,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 .btn{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.45);color:#93c5fd;border-radius:8px;padding:7px 9px;font-size:12px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
 .btn:active{transform:scale(.97)}
 .btn.plain{background:rgba(255,255,255,.04);border-color:var(--border);color:var(--muted)}
@@ -48,9 +45,8 @@ a{color:#93c5fd;text-decoration:none}
 .sub{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
 .sub b{color:#e2e8f0;font-weight:600}
 .pos{color:var(--green)}.neg{color:var(--red)}.amb{color:var(--gold)}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .g2 .card{margin-bottom:0}
-.g2{margin-bottom:10px}
 .mid{font:800 20px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
 /* tables */
@@ -66,9 +62,20 @@ td.h.st{background:#0e1a33}
 .sec{font-size:12px;font-weight:800;letter-spacing:1px;color:var(--gold);margin:16px 2px 6px}
 .ttl2{font-size:15px;font-weight:800;margin:4px 2px 6px}
 .para{font-size:12px;color:var(--muted);margin:0 2px 8px;line-height:1.55}
-/* bets */
+/* matrix */
+.mxcell{cursor:pointer;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;transition:background .15s}
+.mxcell:hover{background:rgba(59,130,246,.12)}
+.mxv{font-weight:700;font-size:12px;color:#f8fafc}
+.mxs{font-size:10px;color:var(--muted);margin-top:1px}
+.mxtot td{background:rgba(59,130,246,.07);font-weight:700;border-top:1px solid #334155}
+.mxtot td.st{background:#0e1a33}
+.mxzero{color:#475569;text-align:right}
+/* bets & filters */
 .flt{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .flt select{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 8px;font-size:12px;font-family:inherit;flex:1 1 46%;min-width:0;max-width:100%}
+.flt.drow{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.flt.drow label{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:5px 8px;display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);min-width:0}
+.flt.drow input[type=date]{flex:1 1 auto;min-width:0;width:100%;background:transparent;border:none;color:var(--text);padding:2px 0;font-size:12px;font-family:inherit;color-scheme:dark;outline:none}
 .sum{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 11px;margin-bottom:10px;line-height:1.7}
 .sum b{color:#e2e8f0}
 .day{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:#cbd5e1;margin:14px 2px 6px}
@@ -80,7 +87,6 @@ td.h.st{background:#0e1a33}
 .bet .r3{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5}
 .bdg{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;letter-spacing:.5px;margin-left:4px}
 .bdg.y{background:rgba(16,185,129,.18);color:#34d399}.bdg.x{background:rgba(248,113,113,.12);color:#fca5a5}.bdg.p{background:rgba(245,158,11,.15);color:#fbbf24}.bdg.ph{background:rgba(59,130,246,.18);color:#93c5fd}
-/* chhaant (filters) */
 .flt input[type=search]{flex:1 1 auto;min-width:0;width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:16px;font-family:inherit;outline:none}
 .flt input[type=search]::placeholder{font-size:13px}
 .flt.srow{flex-wrap:nowrap}
@@ -88,8 +94,6 @@ td.h.st{background:#0e1a33}
 @media (min-width:400px){ .flt select{flex-basis:30%} }
 .flt input[type=search]:focus{border-color:var(--primary)}
 .flt label{flex:1 1 46%;min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-.flt input[type=date]{flex:1 1 auto;min-width:0;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 8px;font-size:12px;font-family:inherit;color-scheme:dark}
-.xbar{display:flex;gap:6px;margin:0 0 8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .chip{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);color:#fbbf24;border-radius:999px;padding:5px 10px;font-size:11.5px;font-weight:600;font-family:inherit;cursor:pointer}
 .chip.all{background:rgba(255,255,255,.04);border-color:var(--border);color:var(--muted)}
@@ -97,7 +101,7 @@ td.h.st{background:#0e1a33}
 td.lk{color:#93c5fd;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(147,197,253,.45);text-underline-offset:2px}
 .bet .rn{color:var(--muted);font-size:11.5px;margin-left:4px}
 .bet .nums{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cbd5e1}
-.tip{margin:0 2px 2px}
+.tip{margin:0 2px 6px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:9px 14px;font-size:12.5px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .foot{font-size:11px;color:#64748b;text-align:center;margin-top:22px;line-height:1.6}
 svg.sp{width:100%;height:64px;display:block;margin-top:8px}
@@ -107,18 +111,18 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}
 <div class="wrap">
   <div class="top">
     <a class="btn plain" href="index.html">&#8592; Portal</a>
-    <div class="ttl">HISAAB KITAAB</div>
-    <button class="btn plain" id="b-ref" onclick="hkRefresh()" hidden>&#8635; Taaza</button>
-    <button class="btn plain" id="b-lock" onclick="hkLock()" hidden>&#128274; Taala</button>
+    <div class="ttl">HISAAB</div>
+    <button class="btn plain" id="b-ref" onclick="hkRefresh()" hidden>&#8635; Refresh</button>
+    <button class="btn plain" id="b-lock" onclick="hkLock()" hidden>&#128274; Lock</button>
   </div>
 
   <div class="lock" id="lock">
     <div class="ic">&#128274;</div>
-    <h1>Hisaab dekhne ke liye code daalo</h1>
-    <p>Ye page sabke liye khula hai, isliye hisaab taale mein hai. Code ek baar daalna hai; ye phone use yaad rakhega.</p>
+    <h1>Enter password to view accounts</h1>
+    <p>This page is public, so your ledger stays encrypted. Enter the password once and this browser will remember it.</p>
     <input type="text" id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="password" onkeydown="if(event.key==='Enter')hkUnlock()">
-    <button class="btn go" id="b-go" onclick="hkUnlock()">Kholo</button>
-    <label><input type="checkbox" id="rem" checked> Is phone par yaad rakho</label>
+    <button class="btn go" id="b-go" onclick="hkUnlock()">Unlock</button>
+    <label><input type="checkbox" id="rem" checked> Remember on this device</label>
     <div class="err ok" id="lerr"></div>
   </div>
 
@@ -126,14 +130,14 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}
     <div class="meta" id="meta"></div>
     <div class="tabs" id="tabs"></div>
     <div id="view"></div>
-    <div class="foot">Ye sheet ki copy hai, sirf dekhne ke liye. Nayi entry sheet mein hi hoti hai;<br>uske baad yahan naya data aata hai (upar &#8220;Sheet se liya&#8221; ka time dekho).</div>
+    <div class="foot">Encrypted copy of your Google Sheet + live phone bets.<br>Use &#8220;Sync to Sheet&#8221; when you want phone bets written back to the Sheet.</div>
   </div>
 </div>
 
 <script>
 "use strict";
 var HK = { env:null, fresh:true, data:null, by:{}, P:'', tab:'saar', today:0, betsEnv:null, betsPlain:null, kwRates:{}, spiRes:null, pb:[] };
-var XD = {}, TF = {};                              // lagi hui chhaant (filter): XD = Daav / Poora khata, TF = sheet ki tab. Sirf is khule page ki yaad mein; taala lagte hi saaf
+var XD = {}, TF = {}, MX = { src:'bets', yr:'all', mon:'__cur__', from:'', to:'', met:'both' };
 var LS_KEY = 'HK_KEY_V1', LS_ENV = 'HK_ENV_V1', LS_BENV = 'HK_BETS_ENV_V1';
 function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
@@ -146,14 +150,14 @@ function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,
 function b64d(s){ var b=atob(s), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
 function b64e(u){ var s=''; for(var i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); }
 
-// ── taala (AES-256-GCM; chaabi = PBKDF2-SHA256(code, salt)) ─────────────────────────────────────────────
-function hkNorm(c){ return String(c||'').toLowerCase().replace(/[^a-z0-9]/g,''); }      // dash / space / bade akshar se fark nahi padta
+// ── Encryption & Lock (AES-256-GCM; PBKDF2-SHA256) ─────────────────────────────────────────────────────
+function hkNorm(c){ return String(c||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
 function hkDerive(code, env){
   return crypto.subtle.importKey('raw', new TextEncoder().encode(hkNorm(code)), 'PBKDF2', false, ['deriveBits'])
     .then(function(k){ return crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:b64d(env.salt), iterations:env.iter}, k, 256); })
     .then(function(bits){ return new Uint8Array(bits); });
 }
-function hkOpen(env, keyBytes){                    // galat chaabi ya badli hui file par reject hota hai (GCM khud jaanchta hai)
+function hkOpen(env, keyBytes){
   return crypto.subtle.importKey('raw', keyBytes, {name:'AES-GCM'}, false, ['decrypt'])
     .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(env.iv)}, k, b64d(env.ct)); })
     .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
@@ -173,10 +177,10 @@ function hkOpenBets(k){
   if(!HK.betsEnv || !k || !HK.env || HK.betsEnv.salt!==HK.env.salt || HK.betsEnv.iter!==HK.env.iter){ HK.betsPlain=null; return Promise.resolve(null); }
   return hkOpen(HK.betsEnv, k).then(function(p){ HK.betsPlain=p; return p; }).catch(function(){ HK.betsPlain=null; return null; });
 }
-function hkFetchEnv(){                             // pehle internet se; na mile to is phone mein rakhi (taale wali) pichhli copy
+function hkFetchEnv(){
   return fetch('hisaab_data.json?t=' + Date.now(), {cache:'no-store'})
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(function(env){ if(!hkEnvOk(env)) throw new Error('file adhuri hai'); lsSet(LS_ENV, JSON.stringify(env)); return {env:env, fresh:true}; })
+    .then(function(env){ if(!hkEnvOk(env)) throw new Error('incomplete file'); lsSet(LS_ENV, JSON.stringify(env)); return {env:env, fresh:true}; })
     .catch(function(err){ var c=lsGet(LS_ENV); if(c){ try{ var e=JSON.parse(c); if(hkEnvOk(e)) return {env:e, fresh:false}; }catch(x){} } throw err; });
 }
 function hkCachedKey(env){
@@ -187,44 +191,49 @@ function hkCachedKey(env){
 function lockMsg(t, ok){ var e=$('lerr'); e.textContent=t||''; e.className='err'+(ok?' ok':''); }
 function showLock(t, ok){ $('app').hidden=true; $('b-ref').hidden=true; $('b-lock').hidden=true; $('lock').hidden=false; lockMsg(t, ok); }
 function hkStart(){
-  if(!(window.crypto && crypto.subtle && window.TextEncoder)){ showLock('Is browser mein ye page nahi khulega. Chrome ya Safari ke naye version se kholo.'); return Promise.resolve(); }
-  lockMsg('Data la raha hoon…', true);
+  if(!(window.crypto && crypto.subtle && window.TextEncoder)){ showLock('WebCrypto is not supported in this browser. Please open in modern Chrome or Safari.'); return Promise.resolve(); }
+  lockMsg('Loading data\u2026', true);
   return hkFetchEnv().then(function(r){
     HK.env=r.env; HK.fresh=r.fresh;
     var k=hkCachedKey(r.env);
-    if(!k){ var had=!!(lsGet(LS_KEY)||ssGet(LS_KEY)); lockMsg(had ? 'Code badal gaya hai. Naya code daalo.' : '', !had); return; }   // purani chaabi rakhi hai par taala naya hai
-    return hkOpen(r.env, k).then(function(d){ return Promise.all([hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(ex){ HK.betsEnv=ex[0]; HK.spiRes=ex[1]; return hkOpenBets(k).then(function(){ hkShow(d); }); }); }, function(){ lsDel(LS_KEY); ssDel(LS_KEY); showLock('Code badal gaya hai. Naya code daalo.'); });
-  }).catch(function(e){ showLock('Data nahi mila. Internet dekh kar page dobara kholo. (' + (e && e.message || e) + ')'); });
+    if(!k){ var had=!!(lsGet(LS_KEY)||ssGet(LS_KEY)); lockMsg(had ? 'Password changed. Please enter the new password.' : '', !had); return; }
+    return hkOpen(r.env, k).then(function(d){ return Promise.all([hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(ex){ HK.betsEnv=ex[0]; HK.spiRes=ex[1]; return hkOpenBets(k).then(function(){ hkShow(d); }); }); },
+      function(){ lsDel(LS_KEY); ssDel(LS_KEY); showLock('Password changed. Please enter the new password.'); });
+  }).catch(function(e){ showLock('Could not load data. Check your internet and reload. (' + (e && e.message || e) + ')'); });
 }
 function hkUnlock(){
   var code=$('code').value;
-  if(hkNorm(code).length<4){ lockMsg('Code daalo.'); return Promise.resolve(); }
+  if(hkNorm(code).length<4){ lockMsg('Enter password.'); return Promise.resolve(); }
   if(!HK.env){ return hkStart(); }
-  $('b-go').disabled=true; lockMsg('Khol raha hoon…', true);
+  $('b-go').disabled=true; lockMsg('Unlocking\u2026', true);
   return hkDerive(code, HK.env).then(function(k){
     return hkOpen(HK.env, k).then(function(d){
       var o=JSON.stringify({salt:HK.env.salt, iter:HK.env.iter, key:b64e(k)});
       if($('rem').checked){ lsSet(LS_KEY, o); ssDel(LS_KEY); } else { ssSet(LS_KEY, o); lsDel(LS_KEY); }
-      $('code').value=''; return Promise.all([hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(ex){ HK.betsEnv=ex[0]; HK.spiRes=ex[1]; return hkOpenBets(k).then(function(){ hkShow(d); }); });
+      $('code').value='';
+      return Promise.all([hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(ex){ HK.betsEnv=ex[0]; HK.spiRes=ex[1]; return hkOpenBets(k).then(function(){ hkShow(d); }); });
     });
-  }).catch(function(){ lockMsg('Code galat hai. Dobara dekh kar daalo.'); })
+  }).catch(function(){ lockMsg('Wrong password. Please try again.'); })
     .then(function(){ $('b-go').disabled=false; });
 }
-function hkLock(){ lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; $('view').innerHTML=''; $('meta').innerHTML=''; showLock('Taala lag gaya. Kholne ke liye code daalo.', true); }
+function hkLock(){
+  lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; MX={src:'bets',yr:'all',mon:'__cur__',from:'',to:'',met:'both'};
+  $('view').innerHTML=''; $('meta').innerHTML=''; showLock('Locked. Enter password to unlock.', true);
+}
 function toast(t){ var o=document.querySelector('.toast'); if(o) o.remove(); var d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ if(d.parentNode) d.remove(); }, 2600); }
 function hkRefresh(){
   var k = HK.env ? hkCachedKey(HK.env) : null, old = HK.env ? HK.env.ct : null, oldB = HK.betsEnv ? HK.betsEnv.ct : null;
   return Promise.all([hkFetchEnv(), hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(all){
     var r=all[0], be=all[1], sr=all[2]; HK.betsEnv=be; if(sr) HK.spiRes=sr;
-    if(!r.fresh){ toast('Internet nahi mila; purani copy dikh rahi hai'); HK.fresh=false; renderMeta(); return; }
+    if(!r.fresh){ toast('Offline; showing saved copy'); HK.fresh=false; renderMeta(); return; }
     HK.fresh=true;
-    if(r.env.ct===old && (!be || be.ct===oldB)){ HK.env=r.env; renderMeta(); toast('Yahi sabse naya hai'); return; }
-    if(!k || r.env.salt!==HK.env.salt){ HK.env=r.env; hkLock(); lockMsg('Code badal gaya hai. Naya code daalo.'); return; }
-    return hkOpen(r.env, k).then(function(d){ HK.env=r.env; return hkOpenBets(k).then(function(){ hkShow(d); toast('Naya data aa gaya'); }); });
-  }).catch(function(){ toast('Naya data nahi aa paya'); });
+    if(r.env.ct===old && (!be || be.ct===oldB)){ HK.env=r.env; renderMeta(); toast('Already up to date'); return; }
+    if(!k || r.env.salt!==HK.env.salt){ HK.env=r.env; hkLock(); lockMsg('Password changed. Please enter the new password.'); return; }
+    return hkOpen(r.env, k).then(function(d){ HK.env=r.env; return hkOpenBets(k).then(function(){ hkShow(d); toast('Updated'); }); });
+  }).catch(function(){ toast('Could not refresh'); });
 }
 
-// ── chhote auzaar ─────────────────────────────────────────────────────────────────────────────────────
+// ── Small utilities ────────────────────────────────────────────────────────────────────────────────────
 function rowsOf(n){ return HK.by[n] || []; }
 function cell(r,i){ return (r && i>=0 && r[i]!==undefined && r[i]!==null) ? String(r[i]) : ''; }
 function findRow(rows, pred, from){ for(var i=from||0;i<rows.length;i++){ if(pred(rows[i], i)) return i; } return -1; }
@@ -235,17 +244,17 @@ function isNeg(s){ return /^[-\u2212]\s?\u20B9?\s?\d/.test(String(s).trim()); }
 function sgn(s){ return isNeg(s) ? 'neg' : (num(s)>0 ? 'pos' : ''); }
 function fmtWhen(iso){ try{ return new Date(iso).toLocaleString('en-IN', {timeZone:'Asia/Kolkata', day:'numeric', month:'short', hour:'numeric', minute:'2-digit', hour12:true}); }catch(e){ return String(iso||''); } }
 function nonEmpty(r){ var n=0; for(var i=0;i<r.length;i++){ if(String(r[i]).trim()) n++; } return n; }
-function isCaps(t){ t=String(t).trim(); return (t.match(/[A-Z]/g)||[]).length>=4 && t===t.toUpperCase(); }      // 'MARKET' haan, 'V3+V7' nahi
+function isCaps(t){ t=String(t).trim(); return (t.match(/[A-Z]/g)||[]).length>=4 && t===t.toUpperCase(); }
 function uniq(a){ var s=Object.create(null), o=[]; a.forEach(function(x){ if(x && !s[x]){ s[x]=1; o.push(x); } }); return o; }
 function cls(n){ return n<0 ? 'neg' : (n>0 ? 'pos' : ''); }
 function pct(net, l){ return l>0 ? (net/l*100).toFixed(1)+'%' : ''; }
 
-// ── tarikh ────────────────────────────────────────────────────────────────────────────────────────────
+// ── Dates ──────────────────────────────────────────────────────────────────────────────────────────────
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-function dayNo(y,m,d){ return Math.round(Date.UTC(y,m-1,d)/86400000); }                 // 1 Jan 1970 se din ki ginti
+function dayNo(y,m,d){ return Math.round(Date.UTC(y,m-1,d)/86400000); }
 function dayParts(t){ var D=new Date(t*86400000); return {y:D.getUTCFullYear(), m:D.getUTCMonth()+1, d:D.getUTCDate(), w:D.getUTCDay()}; }
 function okDay(y,m,d){ if(!(m>=1 && m<=12 && d>=1 && d<=31)) return null; var t=dayNo(y,m,d), p=dayParts(t); return (p.y===y && p.m===m && p.d===d) ? t : null; }
-function parseDay(s){                          // '5 Dec 26' | '05 Dec 2026' | '2026-12-05' | '2026-12-05 13:18'  ->  din ka number, warna null
+function parseDay(s){
   s=String(s==null?'':s).trim();
   var m=/^(\d{4})-(\d{2})-(\d{2})(?:[ T].*)?$/.exec(s); if(m) return okDay(+m[1], +m[2], +m[3]);
   m=/^(\d{1,2}) ([A-Za-z]{3}) (\d{4}|\d{2})$/.exec(s); if(!m) return null;
@@ -257,10 +266,10 @@ function isoOf(t){ var p=dayParts(t); return p.y+'-'+p2(p.m)+'-'+p2(p.d); }
 function monKey(t){ return isoOf(t).slice(0,7); }
 function monLabel(k){ var m=/^(\d{4})-(\d{2})$/.exec(k); return (m && MON[+m[2]-1]) ? MON[+m[2]-1]+' '+m[1] : String(k); }
 function dayLabel(t){ var p=dayParts(t); return p.d+' '+MON[p.m-1]+' '+String(p.y).slice(2); }
-function todayNo(){ if(HK.today) return HK.today; var D=new Date(Date.now()+19800000); return dayNo(D.getUTCFullYear(), D.getUTCMonth()+1, D.getUTCDate()); }      // Bharat ke time se aaj
+function todayNo(){ if(HK.today) return HK.today; var D=new Date(Date.now()+19800000); return dayNo(D.getUTCFullYear(), D.getUTCMonth()+1, D.getUTCDate()); }
 
-// ── dhoondna: har shabd milna chahiye; poora ank ho to poore number se milta hai (93 se 193 ya 930 nahi) ───
-function normAmt(s){ return String(s).toLowerCase().replace(/\d{1,2}(?:,\d{2})*,\d{3}(?!\d)/g, function(m){ return m.replace(/,/g,''); }); }      // rakam ke comma hatao (2,400 -> 2400); '28,41,87' jaisi list waisi hi
+// ── Search matching ────────────────────────────────────────────────────────────────────────────────────
+function normAmt(s){ return String(s).toLowerCase().replace(/\d{1,2}(?:,\d{2})*,\d{3}(?!\d)/g, function(m){ return m.replace(/,/g,''); }); }
 function hayOf(parts){ return normAmt(parts.join(' ')); }
 function qWords(q){ return normAmt(q||'').replace(/\u20B9/g,'').split(/\s+/).filter(function(w){ return w; }); }
 function qHit(hay, words){
@@ -270,6 +279,7 @@ function qHit(hay, words){
   return true;
 }
 
+// ── Phone bet builder + grading via spi_results.json ───────────────────────────────────────────────────
 function hkBuildPhone(){
   HK.pb=[]; HK.kwRates={};
   var p=HK.betsPlain; if(!p || !Array.isArray(p.bets)) return;
@@ -290,8 +300,8 @@ function hkBuildPhone(){
     var ml=Math.round(n*mrNum), mj=(res==='Haan')?Math.round(mrNum*(khel==='Jodi'?90:9)):0;
     var mc=Math.round(ml*(HK.kwRates[b.kw]||0)), mn=mj+mc-ml, mrTxt=rs(mrNum), numsTxt=numsArr.map(p2).join(' ');
     HK.pb.push({d:dl, mkt:b.mkt, mod:b.mod, khel:khel, kw:b.kw, n:String(n), mr:mrTxt, ar:'', res:res,
-                note:'Phone se'+(rn?', aaya '+rn:''), ml:ml, al:0, mj:mj, aj:0, mc:mc, ac:0, mn:mn, an:0,
-                mon:mon, nums:numsTxt, rn:rn, t:t, hay:hayOf([dl,b.mkt,b.mod,khel,b.kw,mrTxt,numsTxt,rn,'Phone se']), i:0, phone:true});
+                note:'Phone entry'+(rn?', result '+rn:''), ml:ml, al:0, mj:mj, aj:0, mc:mc, ac:0, mn:mn, an:0,
+                mon:mon, nums:numsTxt, rn:rn, t:t, hay:hayOf([dl,b.mkt,b.mod,khel,b.kw,mrTxt,numsTxt,rn,'Phone entry']), i:0, phone:true});
   });
 }
 function hkSaarClone(rows){ return (rows||[]).map(function(r){ return r.slice(); }); }
@@ -299,8 +309,7 @@ function hkMergeSaar(){
   var pb=HK.pb||[], H=hkSaarClone(rowsOf('Hisaab')); if(!pb.length || !H.length) return H;
   function updSummary(rowName, ml, mj, mc, mn, hit, cnt){
     var idx=findRow(H, function(r){ return cell(r,0)===rowName; }); if(idx<0 || idx===0) return;
-    var hdr=H[idx-1]; function addCol(lab, d){ var j=hdr.indexOf(lab); if(j>=0 && H[idx][j]!==undefined) H[idx][j]=rs(num(H[idx][j])+d); }
-    var iM=findRow(H, function(r){ return cell(r,0)==='Mera'; }), hRow=iM>0?H[iM-1]:hdr;
+    var iM=findRow(H, function(r){ return cell(r,0)==='Mera'; }), hRow=iM>0?H[iM-1]:H[idx-1];
     function ac(lab, d){ var j=hRow.indexOf(lab); if(j>=0 && H[idx][j]!==undefined) H[idx][j]=rs(num(H[idx][j])+d); }
     ac('Laga', ml); ac('Jeeta', mj); ac('Commission', mc); ac('Net munafa', mn);
     var jL=hRow.indexOf('Laga'), jN=hRow.indexOf('Net munafa'), jR=hRow.indexOf('ROI'), jH=hRow.indexOf('Hit'), jB=hRow.indexOf('Bets');
@@ -314,7 +323,7 @@ function hkMergeSaar(){
   updSummary('Dono', ml, mj, mc, mn, hit, pb.length);
   var iB=findRow(H, function(r){ return cell(r,0).indexOf('Result baaki')===0; });
   if(iB>=0){ H[iB][1]=String(Math.round(num(H[iB][1])+pCnt)); if(H[iB].length>3) H[iB][3]=rs(num(H[iB][3])+pLaga); }
-  else if(pCnt>0){ H.push(['Result baaki (bets)', String(pCnt), 'in par laga hua:', rs(pLaga)]); }
+  else if(pCnt>0){ H.push(['Result baaki (bets)', String(pCnt), 'pending stake:', rs(pLaga)]); }
   function updMini(prefix, keyFn, hasComm, hasHit, prependNew){
     var i=findRow(H, function(r){ return cell(r,0).indexOf(prefix)===0; }); if(i<0) return;
     var hdr=H[i+1]||[], end=i+2; while(end<H.length && nonEmpty(H[end])) end++;
@@ -356,14 +365,15 @@ function hkSaarDd(){
   }
   return Dd;
 }
-// ── Entry tab ko naam se padhna (column idhar-udhar ho jayein to bhi chale) ─────────────────────────────
+
+// ── Entry & Ledger models ──────────────────────────────────────────────────────────────────────────────
 function entryModel(){
   var E=rowsOf('Entry'), hi=findRow(E, function(r){ return cell(r,0)==='Tarikh'; });
   if(hi<0) return null;
   var H=E[hi], ix={};
   function col(name, pre){ for(var j=0;j<H.length;j++){ var t=String(H[j]).trim(); if(pre ? t.indexOf(name)===0 : t===name) return j; } return -1; }
   ix.d=col('Tarikh'); ix.mkt=col('Market'); ix.mod=col('Model'); ix.khel=col('Khel',true); ix.kw=col('Khaiwala'); ix.n=col('Kitne number');
-  var P=HK.P;                                  // saathi ka naam sheet ke column se aata hai (page mein koi naam nahi likha)
+  var P=HK.P;
   ix.mr=col('Mera \u20B9 per number'); ix.ar=col(P+' \u20B9 per number'); ix.res=col('Number aaya?'); ix.note=col('Note');
   ix.ml=col('Mera laga'); ix.al=col(P+' laga'); ix.mj=col('Mera jeeta'); ix.aj=col(P+' jeeta'); ix.mc=col('Mera commission'); ix.ac=col(P+' commission');
   ix.mn=col('Mera net'); ix.an=col(P+' net'); ix.mon=col('Mahina');
@@ -375,7 +385,6 @@ function entryModel(){
   (HK.pb||[]).forEach(function(b){ var c=Object.assign({},b); c.i=out.length; out.push(c); });
   return out;
 }
-// ── Ledger tab (poora khata: phone se lagi saari game) ko usi shakal mein padhna ────────────────────────
 function ledgerModel(){
   var L=rowsOf('Ledger'), hi=findRow(L, function(r){ return cell(r,0)==='Game date'; });
   if(hi<0) return null;
@@ -394,54 +403,176 @@ function ledgerModel(){
 function betHtml(b, o){
   o=o||{};
   var mine = (o.who!=='P') && b.ml>0, amt=mine?b.mn:b.an;
-  var bd = b.res==='Haan' ? '<span class="bdg y">AAYA</span>' : (b.res==='Nahi' ? '<span class="bdg x">NAHI</span>' : '<span class="bdg p">RESULT BAAKI</span>');
+  var bd = b.res==='Haan' ? '<span class="bdg y">WON</span>' : (b.res==='Nahi' ? '<span class="bdg x">LOST</span>' : '<span class="bdg p">PENDING</span>');
   var h='<div class="bet" data-i="'+b.i+'"><div class="r1"><div>'+esc(b.mkt)+' \u00B7 '+esc(b.mod)+(b.khel!=='Jodi'?' \u00B7 '+esc(b.khel):'')+'</div><div class="amt '+cls(amt)+'">'+(mine?'':esc(HK.P)+' ')+rs(amt)+'</div></div>';
-  h+='<div class="r2">'+(o.date?esc(b.d)+' \u00B7 ':'')+esc(b.kw)+' \u00B7 '+esc(b.n)+' \u00D7 '+esc(mine?b.mr:b.ar)+bd+(b.phone?'<span class="bdg ph">PHONE</span>':'')+(b.rn?' <span class="rn">aaya '+esc(b.rn)+'</span>':'')+'</div>';
+  h+='<div class="r2">'+(o.date?esc(b.d)+' \u00B7 ':'')+esc(b.kw)+' \u00B7 '+esc(b.n)+' \u00D7 '+esc(mine?b.mr:b.ar)+bd+(b.phone?'<span class="bdg ph">PHONE</span>':'')+(b.rn?' <span class="rn">result '+esc(b.rn)+'</span>':'')+'</div>';
   if(mine && b.al>0) h+='<div class="r3">'+esc(HK.P)+': '+esc(b.n)+' \u00D7 '+esc(b.ar)+' \u2192 net <span class="'+cls(b.an)+'">'+rs(b.an)+'</span></div>';
   if(b.nums) h+='<div class="r3 nums">'+esc(b.nums)+'</div>';
   if(b.note) h+='<div class="r3">'+esc(b.note)+'</div>';
   return h+'</div>';
 }
 
-// ── tab: Saar ─────────────────────────────────────────────────────────────────────────────────────────
-function miniBlock(rows, label, keep, key){      // 'MAHINE-WISE' jaise heading ke neeche ki table; keep = sirf ye column (phone par poori table 'Hisaab' tab mein hai); key = pehle khane par dabane se Daav tab usi chhaant ke saath khulti hai
-  var i=findRow(rows, function(r){ return cell(r,0).indexOf(label)===0; }); if(i<0) return '';
+// ── Market x Model Breakdown Matrix (Summary Tab; dynamic & Month/Year/Calendar filterable) ─────────────
+function mxResolveMon(months){
+  if(!months.length) return 'all';
+  if(MX.mon==='__cur__'){
+    var cm=monKey(todayNo());
+    return months.indexOf(cm)>=0 ? cm : months[0];
+  }
+  return (MX.mon==='all' || months.indexOf(MX.mon)>=0) ? MX.mon : 'all';
+}
+function mxSet(k, v){
+  MX[k]=v;
+  if(k==='yr'){ if(MX.mon!=='all' && MX.mon!=='__cur__' && v!=='all' && MX.mon.slice(0,4)!==v) MX.mon='all'; MX.from=''; MX.to=''; }
+  if(k==='mon'){ if(v!=='all' && MX.yr!=='all' && v.slice(0,4)!==MX.yr) MX.yr=v.slice(0,4); MX.from=''; MX.to=''; }
+  if(k==='from' || k==='to'){ if(MX.from || MX.to){ MX.yr='all'; MX.mon='all'; } }
+  if(HK.tab==='saar') $('view').innerHTML=vSaar();
+}
+function mxReset(){ MX.yr='all'; MX.mon='__cur__'; MX.from=''; MX.to=''; if(HK.tab==='saar') $('view').innerHTML=vSaar(); }
+function mxGoCell(mkt, mod){
+  var k = MX.src==='led' ? 'led' : 'bets';
+  var D=xSrc(k)||[], months=uniq(D.map(bMon)).sort().reverse(), mon=mxResolveMon(months);
+  var x=xS(k), f=xDefault();
+  if(MX.from || MX.to){ f.from=MX.from; f.to=MX.to; }
+  else if(mon!=='all'){ f.mon=mon; f.yr=mon.slice(0,4); }
+  else if(MX.yr!=='all'){ f.yr=MX.yr; }
+  if(mkt && mkt!=='__ALL__') f.mkt=mkt;
+  if(mod && mod!=='__ALL__') f.mod=mod;
+  x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
+  go(k); try{ window.scrollTo(0,0); }catch(e){}
+}
+function mxSection(){
+  var k = MX.src==='led' ? 'led' : 'bets', D=xSrc(k);
+  if(!D || !D.length) return '';
+  var allMonths=uniq(D.map(bMon)).sort().reverse();
+  var years=uniq(allMonths.map(function(m){ return m.slice(0,4); })).sort().reverse();
+  var monList = (MX.yr!=='all') ? allMonths.filter(function(m){ return m.slice(0,4)===MX.yr; }) : allMonths;
+  var curMon = mxResolveMon(monList), yrShown = (MX.yr!=='all') ? MX.yr : (curMon!=='all' ? curMon.slice(0,4) : 'all');
+  var ts=D.map(function(b){ return b.t; }).filter(function(t){ return t!==null; }), lo=ts.length?isoOf(Math.min.apply(null,ts)):'', hi=ts.length?isoOf(Math.max.apply(null,ts)):'';
+
+  var filt = D.filter(function(b){
+    if(MX.src!=='led' && !(b.ml>0)) return false;
+    if(MX.from || MX.to){
+      if(b.t===null) return false;
+      var a=parseDay(MX.from), c=parseDay(MX.to);
+      if(a!==null && b.t<a) return false;
+      if(c!==null && b.t>c) return false;
+      return true;
+    }
+    if(curMon!=='all') return bMon(b)===curMon;
+    if(MX.yr!=='all') return bMon(b).slice(0,4)===MX.yr;
+    return true;
+  });
+
+  // Order markets using canonical Market-Wise order from Sheet if available
+  var mktOrd = [];
+  var H = rowsOf('Hisaab'), mi = findRow(H, function(r){ return cell(r,0).indexOf('MARKET-WISE')===0; });
+  if(mi>=0){ for(var qi=mi+2; qi<H.length && nonEmpty(H[qi]); qi++){ if(cell(H[qi],0)) mktOrd.push(cell(H[qi],0)); } }
+  var rawMkts = uniq(filt.map(function(b){ return b.mkt; }));
+  var mkts = mktOrd.filter(function(m){ return rawMkts.indexOf(m)>=0; }).concat(rawMkts.filter(function(m){ return mktOrd.indexOf(m)<0; }));
+
+  var rawMods = uniq(filt.map(function(b){ return b.mod; })), pref=['V7','V5','V3'];
+  var mods = pref.filter(function(m){ return rawMods.indexOf(m)>=0; }).concat(rawMods.filter(function(m){ return pref.indexOf(m)<0; }).sort());
+
+  var grid={}, rowT={}, colT={}, grand={b:0,h:0,l:0,j:0,n:0};
+  filt.forEach(function(b){
+    var key=b.mkt+'|'+b.mod;
+    if(!grid[key]) grid[key]={b:0,h:0,l:0,j:0,n:0};
+    if(!rowT[b.mkt]) rowT[b.mkt]={b:0,h:0,l:0,j:0,n:0};
+    if(!colT[b.mod]) colT[b.mod]={b:0,h:0,l:0,j:0,n:0};
+    var hit=(b.res==='Haan'||b.mj>0)?1:0;
+    [grid[key], rowT[b.mkt], colT[b.mod], grand].forEach(function(c){ c.b++; c.h+=hit; c.l+=b.ml; c.j+=b.mj; c.n+=b.mn; });
+  });
+
+  var pLab = (MX.from || MX.to) ? ((MX.from||'start')+' to '+(MX.to||'end')) : (curMon!=='all' ? monLabel(curMon) : (MX.yr!=='all' ? 'Year '+MX.yr : 'All Time'));
+  var h='<div class="sec">MARKET &times; MODEL BREAKDOWN</div>';
+  h+='<div class="flt">'
+    +'<select id="mx-yr" onchange="mxSet(\'yr\',this.value)"><option value="all">Year: All</option>'+years.map(function(y){ return '<option value="'+y+'"'+(yrShown===y?' selected':'')+'>Year: '+y+'</option>'; }).join('')+'</select>'
+    +'<select id="mx-mon" onchange="mxSet(\'mon\',this.value)"><option value="all"'+(curMon==='all'?' selected':'')+'>Month: All</option>'+monList.map(function(m){ return '<option value="'+m+'"'+(curMon===m?' selected':'')+'>'+monLabel(m)+'</option>'; }).join('')+'</select>'
+    +'<select id="mx-met" onchange="mxSet(\'met\',this.value)"><option value="both"'+(MX.met==='both'?' selected':'')+'>Show: Bet &amp; Net</option><option value="bet"'+(MX.met==='bet'?' selected':'')+'>Show: Bet only</option><option value="net"'+(MX.met==='net'?' selected':'')+'>Show: Net only</option></select>'
+    +'<select id="mx-src" onchange="mxSet(\'src\',this.value)"><option value="bets"'+(MX.src==='bets'?' selected':'')+'>Source: My Bets</option><option value="led"'+(MX.src==='led'?' selected':'')+'>Source: All Ledger</option></select>'
+    +'</div>';
+  h+='<div class="flt drow"><label>From <input type="date" id="mx-from" value="'+esc(MX.from)+'" min="'+lo+'" max="'+hi+'" onchange="mxSet(\'from\',this.value)"></label>'
+    +'<label>To <input type="date" id="mx-to" value="'+esc(MX.to)+'" min="'+lo+'" max="'+hi+'" onchange="mxSet(\'to\',this.value)"></label></div>';
+
+  h+='<div class="sum" id="mx-sum"><b>'+esc(pLab)+'</b> &bull; <b>'+grand.b+'</b> bets &bull; <b>'+grand.h+'</b> hits &bull; Bet <b>'+rs(grand.l)+'</b> &bull; Won <b>'+rs(grand.j)+'</b> &bull; Net <b class="'+cls(grand.n)+'">'+rs(grand.n)+'</b>'+(grand.l>0?' &bull; ROI <b class="'+cls(grand.n)+'">'+pct(grand.n,grand.l)+'</b>':'')+'</div>';
+
+  if(!mkts.length) return h+'<div class="para">No bets recorded in this period.</div>';
+
+  function cellHtml(c, mkt, mod){
+    if(!c || !c.b) return '<td class="mxzero">&mdash;</td>';
+    var sub = c.b+'b'+(c.h?' \u00B7 '+c.h+' hit':'');
+    var top, bot;
+    if(MX.met==='bet'){ top='<div class="mxv">'+rs(c.l)+'</div>'; bot='<div class="mxs">'+sub+'</div>'; }
+    else if(MX.met==='net'){ top='<div class="mxv '+cls(c.n)+'">'+rs(c.n)+'</div>'; bot='<div class="mxs">'+rs(c.l)+' \u00B7 '+sub+'</div>'; }
+    else { top='<div class="mxv">'+rs(c.l)+'</div>'; bot='<div class="mxs"><span class="'+cls(c.n)+'">'+rs(c.n)+'</span> \u00B7 '+sub+'</div>'; }
+    return '<td class="mxcell" onclick="mxGoCell(\''+esc(mkt)+'\',\''+esc(mod)+'\')">'+top+bot+'</td>';
+  }
+
+  h+='<div class="tw" id="mx-tbl"><table><tr><td class="h st">Market</td><td class="h" style="text-align:right">Total</td>'+mods.map(function(m){ return '<td class="h" style="text-align:right">'+esc(m)+'</td>'; }).join('')+'</tr>';
+  mkts.forEach(function(mkt){
+    h+='<tr><td class="st lk" onclick="mxGoCell(\''+esc(mkt)+'\',\'__ALL__\')">'+esc(mkt)+'</td>'+cellHtml(rowT[mkt], mkt, '__ALL__')
+      +mods.map(function(mod){ return cellHtml(grid[mkt+'|'+mod], mkt, mod); }).join('')+'</tr>';
+  });
+  h+='<tr class="mxtot"><td class="st lk" onclick="mxGoCell(\'__ALL__\',\'__ALL__\')">TOTAL</td>'+cellHtml(grand, '__ALL__', '__ALL__')
+    +mods.map(function(mod){ return cellHtml(colT[mod], '__ALL__', mod); }).join('')+'</tr></table></div>';
+  h+='<div class="note tip">Tap any cell or market row to inspect those exact bets. Updates automatically when you save bets from V3, V5, or V7.</div>';
+  return h;
+}
+
+// ── Summary tab ────────────────────────────────────────────────────────────────────────────────────────
+var MINI_META = [
+  { pre:'PICHHLE', title:'LAST 15 ACTIVE DAYS', keep:['Mera laga','Mera jeeta','Mera net'], key:'day', cols:['Date','Bet','Won','Net'] },
+  { pre:'MAHINE-WISE', title:'BY MONTH', keep:['Mera laga','Mera net','Mera ROI'], key:'mon', cols:['Month','Bet','Net','ROI'] },
+  { pre:'MARKET-WISE', title:'BY MARKET', keep:['Mera laga','Mera net','Mera ROI'], key:'mkt', cols:['Market','Bet','Net','ROI'] },
+  { pre:'MODEL-WISE', title:'BY MODEL', keep:['Mera laga','Mera net','Mera ROI'], key:'mod', cols:['Model','Bet','Net','ROI'] },
+  { pre:'KHAIWALA-WISE', title:'BY KHAIWALA', keep:['Mera laga','Mera net','Mera ROI'], key:'kw', cols:['Khaiwala','Bet','Net','ROI'] }
+];
+function miniBlock(rows, cfg){
+  var i=findRow(rows, function(r){ return cell(r,0).indexOf(cfg.pre)===0; }); if(i<0) return '';
   var body=[]; for(var j=i+1;j<rows.length && nonEmpty(rows[j]);j++) body.push(rows[j]);
   if(body.length<2) return '';
-  if(keep){ var ix=[0]; keep.forEach(function(n){ var q=body[0].indexOf(n); if(q>0) ix.push(q); });
-    if(ix.length===keep.length+1) body=body.map(function(r){ return ix.map(function(q){ return cell(r,q); }); }); }
-  var opt = key ? {a0:function(ri, r){ var v=cell(r,0).trim(); return (ri>0 && v && num(cell(r,1))!==0) ? ' data-k="'+key+'" data-v="'+esc(v)+'" onclick="saarGo(this)"' : ''; }} : null;
-  return '<div class="sec">'+esc(cell(rows[i],0))+'</div>'+tableHtml(body, true, opt);
+  if(cfg.keep){
+    var ix=[0]; cfg.keep.forEach(function(n){ var q=body[0].indexOf(n); if(q>0) ix.push(q); });
+    if(ix.length===cfg.keep.length+1) body=body.map(function(r){ return ix.map(function(q){ return cell(r,q); }); });
+  }
+  if(cfg.cols && body[0].length===cfg.cols.length) body[0]=cfg.cols;
+  var opt = cfg.key ? {a0:function(ri, r){ var v=cell(r,0).trim(); return (ri>0 && v && num(cell(r,1))!==0) ? ' data-k="'+cfg.key+'" data-v="'+esc(v)+'" onclick="saarGo(this)"' : ''; }} : null;
+  return '<div class="sec">'+esc(cfg.title)+'</div>'+tableHtml(body, true, opt);
 }
-function saarGo(el){                           // Saar ki chhoti table se: Daav tab sirf isi ek chhaant ke saath
+function saarGo(el){
   var k=el.getAttribute('data-k'), v=el.getAttribute('data-v'), x=xS('bets'), f=xDefault();
-  if(k==='mon') f.dt='m:'+v;
-  else if(k==='day'){ var t=parseDay(v); if(t===null) return; f.dt='custom'; f.from=f.to=isoOf(t); }
+  if(k==='mon'){ f.mon=v; f.yr=v.slice(0,4); }
+  else if(k==='day'){ var t=parseDay(v); if(t===null) return; f.from=f.to=isoOf(t); }
   else f[k]=v;
   x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
   go('bets'); try{ window.scrollTo(0,0); }catch(e){}
 }
 function vSaar(){
   var H=(HK.pb&&HK.pb.length)?hkMergeSaar():rowsOf('Hisaab'), h='', E=entryModel()||[];
-  if(HK.pb&&HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' naye daav phone se jude hain (Sheet sync baaki).</div>';
+  if(HK.pb&&HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' new phone bet(s) merged live (pending Sheet sync).</div>';
   var iM=findRow(H, function(r){ return cell(r,0)==='Mera'; }), iA=HK.P ? findRow(H, function(r){ return cell(r,0)===HK.P; }) : -1;
   var hdr = iM>0 ? H[iM-1] : [];
   function v(i, lab){ var j=hdr.indexOf(lab); return (i<0||j<0) ? '' : cell(H[i], j); }
   if(iM>=0){
     var net=v(iM,'Net munafa');
-    h+='<div class="card"><h3>Mera net'+(E.length?' \u2022 '+esc(E[0].d)+' se '+esc(E[E.length-1].d)+' tak':'')+'</h3><div class="big '+sgn(net)+'" id="k-net">'+esc(net)+'</div>'
-      +'<div class="sub">Laga <b>'+esc(v(iM,'Laga'))+'</b> \u2022 Jeeta <b>'+esc(v(iM,'Jeeta'))+'</b> \u2022 Commission <b>'+esc(v(iM,'Commission'))+'</b><br>ROI <b>'+esc(v(iM,'ROI'))+'</b> \u2022 Hit <b>'+esc(v(iM,'Hit'))+'</b> / <b>'+esc(v(iM,'Bets'))+'</b> daav</div></div>';
+    h+='<div class="card"><h3>My Net Profit'+(E.length?' &bull; '+esc(E[0].d)+' to '+esc(E[E.length-1].d):'')+'</h3><div class="big '+sgn(net)+'" id="k-net">'+esc(net)+'</div>'
+      +'<div class="sub">Staked <b>'+esc(v(iM,'Laga'))+'</b> &bull; Return <b>'+esc(v(iM,'Jeeta'))+'</b> &bull; Comm <b>'+esc(v(iM,'Commission'))+'</b><br>ROI <b>'+esc(v(iM,'ROI'))+'</b> &bull; Hit <b>'+esc(v(iM,'Hit'))+'</b> / <b>'+esc(v(iM,'Bets'))+'</b> bets</div></div>';
   }
   var iD=findRow(H, function(r){ return / ko dena hai$/.test(cell(r,0)); }), iB=findRow(H, function(r){ return cell(r,0).indexOf('Result baaki')===0; });
   if(iA>=0 || iD>=0){
     var an=v(iA,'Net munafa'), dn=iD>=0?cell(H[iD],1):'';
-    h+='<div class="g2"><div class="card"><h3>'+esc(HK.P)+' ka net</h3><div class="mid '+sgn(an)+'" id="k-ank">'+esc(an)+'</div><div class="note">Laga '+esc(v(iA,'Laga'))+' \u2022 Jeeta '+esc(v(iA,'Jeeta'))+'</div></div>'
-      +'<div class="card"><h3>'+esc(iD>=0?cell(H[iD],0):'')+'</h3><div class="mid amb" id="k-dena">'+esc(dn)+'</div><div class="note">'+esc(iD>=0?cell(H[iD],2):'')+'</div></div></div>';
+    h+='<div class="g2"><div class="card"><h3>'+esc(HK.P)+' Net</h3><div class="mid '+sgn(an)+'" id="k-ank">'+esc(an)+'</div><div class="note">Staked '+esc(v(iA,'Laga'))+' &bull; Return '+esc(v(iA,'Jeeta'))+'</div></div>'
+      +'<div class="card"><h3>Payable ('+esc(HK.P)+')</h3><div class="mid amb" id="k-dena">'+esc(dn)+'</div><div class="note">+ = you owe partner, &minus; = partner owes you</div></div></div>';
   }
-  if(iB>=0 && num(cell(H[iB],1))>0) h+='<div class="card"><h3>Result baaki</h3><div class="mid amb">'+esc(cell(H[iB],1))+' daav</div><div class="note">'+esc(cell(H[iB],2))+' '+esc(cell(H[iB],3))+'</div></div>';
-  if(E.length) h+='<div class="note tip">Neeche ki table mein kisi tarikh, mahine, market, model ya khaiwale par dabao to uske daav khul jayenge.</div>';
-  h+=miniBlock(H,'PICHHLE',['Mera laga','Mera jeeta','Mera net'],'day');
-  // poora khata (Dashboard + Daily tab)
+  if(iB>=0 && num(cell(H[iB],1))>0) h+='<div class="card"><h3>Pending Results</h3><div class="mid amb">'+esc(cell(H[iB],1))+' bets</div><div class="note">Stake pending: '+esc(cell(H[iB],3)||cell(H[iB],2))+'</div></div>';
+
+  // Prominent Market x Model Matrix
+  h+=mxSection();
+
+  if(E.length) h+='<div class="note tip">Tap any date, month, market, model, or khaiwala row below to inspect those bets.</div>';
+  h+=MINI_META.map(function(c){ return miniBlock(H, c); }).join('');
+
   var Dd=(HK.pb&&HK.pb.length)?hkSaarDd():rowsOf('Dashboard'), iT=findRow(Dd, function(r){ return cell(r,0).indexOf('Total bet')===0; });
   if(iT>=0 && Dd[iT+1]){
     var dh=Dd[iT], dv=Dd[iT+1]; function dvv(lab){ var j=dh.indexOf(lab); return j<0?'':cell(dv,j); }
@@ -453,52 +584,51 @@ function vSaar(){
         var mn=Math.min.apply(null, pts.map(function(p){return p.c;}).concat([0])), mx=Math.max.apply(null, pts.map(function(p){return p.c;}).concat([0])), W=300, Hh=60, rg=(mx-mn)||1;
         var poly=pts.map(function(p,i){ return (i*(W/(pts.length-1))).toFixed(1)+','+(Hh-4-((p.c-mn)/rg)*(Hh-8)).toFixed(1); }).join(' '), zy=(Hh-4-((0-mn)/rg)*(Hh-8)).toFixed(1);
         spark='<svg class="sp" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none"><line x1="0" y1="'+zy+'" x2="'+W+'" y2="'+zy+'" stroke="#334155" stroke-width="1" stroke-dasharray="3 3"/><polyline points="'+poly+'" fill="none" stroke="#34d399" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
-          +'<div class="note">Upar ki line: '+esc(pts[0].d)+' se '+esc(pts[pts.length-1].d)+' tak jama net. Roz ka byora \u201CDaily\u201D tab mein.</div>';
+          +'<div class="note">Cumulative profit line: '+esc(pts[0].d)+' to '+esc(pts[pts.length-1].d)+'. Daily log in &#8220;Daily&#8221; tab.</div>';
       }
     }
-    h+='<div class="sec">POORA KHATA</div><div class="card"><h3>Phone se lagi saari game</h3><div class="mid '+sgn(np)+'" id="k-all">'+esc(np)+'</div>'
-      +'<div class="sub">Laga <b>'+esc(dvv('Total bet (laga)'))+'</b> \u2022 Jeeta <b>'+esc(dvv('Return (jeeta)'))+'</b> \u2022 Commission <b>'+esc(dvv('Commission'))+'</b><br>ROI <b>'+esc(dvv('ROI'))+'</b> \u2022 Hit <b>'+esc(dvv('Hits'))+'</b> / <b>'+esc(dvv('Bets'))+'</b> daav</div>'
-      +spark+'<div class="note">Isme doosron ka paisa bhi hai, isliye ye \u201CMera net\u201D se alag hai.</div><div class="note">'+esc(cell(Dd[1]||[],0))+'</div>'
-      +(ledgerModel() ? '<div style="margin-top:10px"><button class="btn" onclick="go(\'led\')">Poora khata filter karke dekho \u2192</button></div>' : '')+'</div>';
+    h+='<div class="sec">ALL LEDGER SUMMARY</div><div class="card"><h3>All bets from phone (incl. partner share)</h3><div class="mid '+sgn(np)+'" id="k-all">'+esc(np)+'</div>'
+      +'<div class="sub">Staked <b>'+esc(dvv('Total bet (laga)'))+'</b> &bull; Return <b>'+esc(dvv('Return (jeeta)'))+'</b> &bull; Comm <b>'+esc(dvv('Commission'))+'</b><br>ROI <b>'+esc(dvv('ROI'))+'</b> &bull; Hit <b>'+esc(dvv('Hits'))+'</b> / <b>'+esc(dvv('Bets'))+'</b> bets</div>'
+      +spark+'<div class="note">Includes all stakes from your phone (unlike My Net above which shows only your personal Entry rows).</div>'
+      +(ledgerModel() ? '<div style="margin-top:10px"><button class="btn" onclick="go(\'led\')">Filter All Ledger &rarr;</button></div>' : '')+'</div>';
   }
-  var K=['Mera laga','Mera net','Mera ROI'], mb=miniBlock(H,'MAHINE-WISE',K,'mon')+miniBlock(H,'MARKET-WISE',K,'mkt')+miniBlock(H,'MODEL-WISE',K,'mod')+miniBlock(H,'KHAIWALA-WISE',K,'kw');
-  // kram: mera hisaab ki tables pehle, 'poora khata' unke baad
-  var cut=h.indexOf('<div class="sec">POORA KHATA</div>'); h = cut>=0 ? h.slice(0,cut)+mb+h.slice(cut) : h+mb;
   if(E.length){
     var rec=E.slice(-8).reverse();
-    h+='<div class="sec">AAKHRI '+rec.length+' DAAV</div>'+rec.map(function(b){ return '<div class="day"><div>'+esc(b.d)+'</div></div>'+betHtml(b); }).join('')
-      +'<div style="text-align:center;margin-top:10px"><button class="btn" onclick="go(\'bets\')">Saare daav dekho \u2192</button></div>';
+    h+='<div class="sec">LATEST '+rec.length+' BETS</div>'+rec.map(function(b){ return '<div class="day"><div>'+esc(b.d)+'</div></div>'+betHtml(b); }).join('')
+      +'<div style="text-align:center;margin-top:10px"><button class="btn" onclick="go(\'bets\')">View all bets &rarr;</button></div>';
   }
-  return h || '<div class="para">Hisaab tab khaali hai.</div>';
+  return h || '<div class="para">Summary tab is empty.</div>';
 }
 
-// ── tab: Daav (Entry tab) aur Poora khata (Ledger tab): chhaant, jod, kram ─────────────────────────────
+// ── My Bets & All Ledger: Year / Month / Calendar From-To / Group / Sort ───────────────────────────────
 var XLIM=120, XG=[], XQT=null;
-var SZ=[[0,1000],[1000,5000],[5000,10000],[10000,Infinity]];                  // 'kul laga' ke khaane: pehle ank se zyada, doosre tak
-var XDIM=[['din','Din-wise'],['hafta','Hafta-wise'],['mahina','Mahina-wise'],['wd','Sunday \u2013 Saturday'],['mkt','Market-wise'],['mod','Model-wise'],['khel','Khel-wise'],['kw','Khaiwala-wise'],['sz','Chhota / bada daav']];
-var XHEAD={din:'Din', hafta:'Hafta', mahina:'Mahina', wd:'Din', mkt:'Market', mod:'Model', khel:'Khel', kw:'Khaiwala', sz:'Kul laga'};
-var XSORT=[['new','Sort: naya pehle'],['old','Sort: purana pehle'],['big','Sort: bada daav pehle'],['win','Sort: zyada jeet pehle'],['loss','Sort: zyada ghaata pehle']];
-var DTL={today:'Aaj', yest:'Kal', d7:'Pichhle 7 din', d30:'Pichhle 30 din'};
+var SZ=[[0,1000],[1000,5000],[5000,10000],[10000,Infinity]];
+var XDIM=[['din','Day'],['hafta','Week'],['mahina','Month'],['wd','Weekday (Sun\u2013Sat)'],['mkt','Market'],['mod','Model'],['khel','Type'],['kw','Khaiwala'],['sz','Bet Size']];
+var XHEAD={din:'Day', hafta:'Week', mahina:'Month', wd:'Weekday', mkt:'Market', mod:'Model', khel:'Type', kw:'Khaiwala', sz:'Stake Tier'};
+var XSORT=[['new','Sort: Newest first'],['old','Sort: Oldest first'],['big','Sort: Largest stake'],['win','Sort: Highest profit'],['loss','Sort: Biggest loss']];
+var DTL={today:'Today', yest:'Yesterday', d7:'Last 7 days', d30:'Last 30 days'};
 function xSrc(k){ return k==='led' ? ledgerModel() : entryModel(); }
-function xDefault(){ return {dt:'all', from:'', to:'', wd:'all', mkt:'all', mod:'all', khel:'all', kw:'all', res:'all', who:'all', sz:'all', q:''}; }
+function xDefault(){ return {yr:'all', mon:'all', dt:'all', from:'', to:'', wd:'all', mkt:'all', mod:'all', khel:'all', kw:'all', res:'all', who:'all', sz:'all', q:''}; }
 function xS(k){ if(!XD[k]) XD[k]={f:xDefault(), view:'list', sort:'new', open:false, lim:XLIM, back:null}; return XD[k]; }
 function bMon(b){ return b.t!==null ? monKey(b.t) : b.mon; }
 function mainL(b, who){ return who==='P' ? b.al : (b.ml>0 ? b.ml : b.al); }
 function mainN(b, who){ return who==='P' ? b.an : (b.ml>0 ? b.mn : b.an); }
 function szOf(v){ for(var i=0;i<SZ.length;i++){ if(v>SZ[i][0] && v<=SZ[i][1]) return i; } return -1; }
-function szLabel(i){ var a=SZ[i]; if(!a) return ''; return a[1]===Infinity ? rs(a[0])+' se upar' : (a[0]===0 ? rs(a[1])+' tak' : rs(a[0]+1)+' \u2013 '+rs(a[1])); }
-function dtRange(f){                           // -> [se, tak] din ke number (null = us taraf koi had nahi); null = tarikh ki koi chhaant nahi
+function szLabel(i){ var a=SZ[i]; if(!a) return ''; return a[1]===Infinity ? 'Above '+rs(a[0]) : (a[0]===0 ? 'Up to '+rs(a[1]) : rs(a[0]+1)+' \u2013 '+rs(a[1])); }
+function dtRange(f){
   var T=todayNo();
+  if(f.from || f.to){ var a=parseDay(f.from), b=parseDay(f.to); return (a===null && b===null) ? null : [a,b]; }
   if(f.dt==='today') return [T,T];
   if(f.dt==='yest') return [T-1,T-1];
   if(f.dt==='d7') return [T-6,T];
   if(f.dt==='d30') return [T-29,T];
-  if(f.dt==='custom'){ var a=parseDay(f.from), b=parseDay(f.to); return (a===null && b===null) ? null : [a,b]; }
   return null;
 }
 function xPass(b, f, words){
-  if(f.dt.slice(0,2)==='m:'){ if(bMon(b)!==f.dt.slice(2)) return false; }
-  else if(f.dt!=='all'){ var R=dtRange(f); if(R){ if(b.t===null) return false; if(R[0]!==null && b.t<R[0]) return false; if(R[1]!==null && b.t>R[1]) return false; } }
+  if(f.from || f.to){ var R=dtRange(f); if(R){ if(b.t===null) return false; if(R[0]!==null && b.t<R[0]) return false; if(R[1]!==null && b.t>R[1]) return false; } }
+  else if(f.dt!=='all'){ var R2=dtRange(f); if(R2){ if(b.t===null) return false; if(R2[0]!==null && b.t<R2[0]) return false; if(R2[1]!==null && b.t>R2[1]) return false; } }
+  else if(f.mon!=='all'){ if(bMon(b)!==f.mon) return false; }
+  else if(f.yr!=='all'){ if(bMon(b).slice(0,4)!==f.yr) return false; }
   if(f.wd!=='all' && !(b.t!==null && dayParts(b.t).w===+f.wd)) return false;
   if(f.mkt!=='all' && b.mkt!==f.mkt) return false;
   if(f.mod!=='all' && b.mod!==f.mod) return false;
@@ -518,41 +648,48 @@ function xSum(L){
   return s;
 }
 function xSumHtml(k, s, who){
-  function line(n, hit, l, j, c, net, lab){ return '<b>'+n+'</b> '+lab+' \u2022 hit <b>'+hit+'</b> \u2022 laga <b>'+rs(l)+'</b> \u2022 jeeta <b>'+rs(j)+'</b> \u2022 commission <b>'+rs(c)+'</b> \u2022 net <b class="'+cls(net)+'">'+rs(net)+'</b>'+(l>0?' \u2022 ROI <b class="'+cls(net)+'">'+pct(net,l)+'</b>':''); }
-  if(who==='P') return line(s.an_n, s.ahit, s.al, s.aj, s.ac, s.an, esc(HK.P)+' ke daav');
-  var h=line(s.n, s.hit, s.ml, s.mj, s.mc, s.mn, k==='led'?'daav':'mere daav');
-  if(s.an_n) h+='<br>'+esc(HK.P)+': <b>'+s.an_n+'</b> daav \u2022 laga <b>'+rs(s.al)+'</b> \u2022 net <b class="'+cls(s.an)+'">'+rs(s.an)+'</b>';
+  function line(n, hit, l, j, c, net, lab){ return '<b>'+n+'</b> '+lab+' &bull; hits <b>'+hit+'</b> &bull; staked <b>'+rs(l)+'</b> &bull; won <b>'+rs(j)+'</b> &bull; comm <b>'+rs(c)+'</b> &bull; net <b class="'+cls(net)+'">'+rs(net)+'</b>'+(l>0?' &bull; ROI <b class="'+cls(net)+'">'+pct(net,l)+'</b>':''); }
+  if(who==='P') return line(s.an_n, s.ahit, s.al, s.aj, s.ac, s.an, esc(HK.P)+' bets');
+  var h=line(s.n, s.hit, s.ml, s.mj, s.mc, s.mn, k==='led'?'bets':'my bets');
+  if(s.an_n) h+='<br>'+esc(HK.P)+': <b>'+s.an_n+'</b> bets &bull; staked <b>'+rs(s.al)+'</b> &bull; net <b class="'+cls(s.an)+'">'+rs(s.an)+'</b>';
   return h;
 }
-function xLabel(k, key){                       // lagi hui chhaant ka naam (chip par)
+function xLabel(k, key){
   var f=xS(k).f;
-  if(key==='dt'){
-    if(f.dt.slice(0,2)==='m:') return monLabel(f.dt.slice(2));
-    if(f.dt==='custom'){ var a=parseDay(f.from), b=parseDay(f.to); return (a!==null && a===b) ? dayLabel(a) : ((a!==null?dayLabel(a):'shuru')+' \u2013 '+(b!==null?dayLabel(b):'aakhir')); }
-    return DTL[f.dt]||f.dt;
-  }
+  if(key==='yr') return 'Year '+f.yr;
+  if(key==='mon') return monLabel(f.mon);
+  if(key==='dt') return DTL[f.dt]||f.dt;
+  if(key==='cal'){ var a=parseDay(f.from), b=parseDay(f.to); return (a!==null && a===b) ? dayLabel(a) : ((a!==null?dayLabel(a):'Start')+' \u2013 '+(b!==null?dayLabel(b):'End')); }
   if(key==='wd') return WDN[+f.wd]||f.wd;
-  if(key==='res') return f.res==='Haan' ? 'Aaya' : (f.res==='Nahi' ? 'Nahi aaya' : 'Result baaki');
-  if(key==='who') return f.who==='P' ? HK.P : 'Mera';
+  if(key==='res') return f.res==='Haan' ? 'Won' : (f.res==='Nahi' ? 'Lost' : 'Pending');
+  if(key==='who') return f.who==='P' ? HK.P : 'Mine';
   if(key==='sz') return szLabel(+f.sz);
   if(key==='q') return '\u201C'+String(f.q).trim()+'\u201D';
   return f[key];
 }
-function xActive(k){ var f=xS(k).f, a=[]; ['dt','wd','mkt','mod','khel','kw','res','who','sz'].forEach(function(key){ if(f[key]!=='all') a.push(key); }); if(String(f.q).trim()) a.push('q'); return a; }
-function xBtnText(k){ var x=xS(k), f=x.f, n=0; ['wd','who','sz'].forEach(function(key){ if(f[key]!=='all') n++; });       // band khane ke andar lagi chhaant ki ginti
-  return 'Aur filter'+(n?' ('+n+')':'')+(x.open?' \u25B4':' \u25BE'); }
-function xKey(b, dim, l){                      // jod ki line: k = pehchaan, lab = naam, o = kram ka ank (null = kul laga se), dr = dabane par lagne wali chhaant
-  if(dim==='din') return b.t===null ? {k:'?'+b.d, lab:b.d, o:-1, dr:null} : {k:String(b.t), lab:b.d, o:b.t, dr:{dt:'custom', from:isoOf(b.t), to:isoOf(b.t)}};
-  if(dim==='hafta'){ if(b.t===null) return {k:'?', lab:'(tarikh nahi)', o:-1, dr:null}; var ws=b.t-((dayParts(b.t).w+6)%7); return {k:String(ws), lab:dayLabel(ws)+' \u2013 '+dayLabel(ws+6), o:ws, dr:{dt:'custom', from:isoOf(ws), to:isoOf(ws+6)}}; }
-  if(dim==='mahina'){ var m=bMon(b); return {k:m, lab:monLabel(m), o:(+String(m).replace('-',''))||0, dr:{dt:'m:'+m}}; }
-  if(dim==='wd'){ if(b.t===null) return {k:'?', lab:'(tarikh nahi)', o:9, dr:null}; var w=dayParts(b.t).w; return {k:String(w), lab:WDN[w], o:w, dr:{wd:String(w)}}; }
+function xActive(k){
+  var f=xS(k).f, a=[];
+  if(f.from || f.to) a.push('cal');
+  ['yr','mon','dt','wd','mkt','mod','khel','kw','res','who','sz'].forEach(function(key){
+    if(key==='yr' && f.mon!=='all') return;
+    if(f[key]!=='all') a.push(key);
+  });
+  if(String(f.q).trim()) a.push('q');
+  return a;
+}
+function xBtnText(k){ var x=xS(k), f=x.f, n=0; ['wd','who','sz'].forEach(function(key){ if(f[key]!=='all') n++; }); return 'More filters'+(n?' ('+n+')':'')+(x.open?' \u25B4':' \u25BE'); }
+function xKey(b, dim, l){
+  if(dim==='din') return b.t===null ? {k:'?'+b.d, lab:b.d, o:-1, dr:null} : {k:String(b.t), lab:b.d, o:b.t, dr:{from:isoOf(b.t), to:isoOf(b.t)}};
+  if(dim==='hafta'){ if(b.t===null) return {k:'?', lab:'(no date)', o:-1, dr:null}; var ws=b.t-((dayParts(b.t).w+6)%7); return {k:String(ws), lab:dayLabel(ws)+' \u2013 '+dayLabel(ws+6), o:ws, dr:{from:isoOf(ws), to:isoOf(ws+6)}}; }
+  if(dim==='mahina'){ var m=bMon(b); return {k:m, lab:monLabel(m), o:(+String(m).replace('-',''))||0, dr:{mon:m, yr:m.slice(0,4)}}; }
+  if(dim==='wd'){ if(b.t===null) return {k:'?', lab:'(no date)', o:9, dr:null}; var w=dayParts(b.t).w; return {k:String(w), lab:WDN[w], o:w, dr:{wd:String(w)}}; }
   if(dim==='sz'){ var i=szOf(l); return {k:String(i), lab:szLabel(i), o:i, dr:{sz:String(i)}}; }
-  var v=b[dim], d={}; d[dim]=v; return {k:v, lab:v||'(khaali)', o:null, dr:d};
+  var v=b[dim], d={}; d[dim]=v; return {k:v, lab:v||'(blank)', o:null, dr:d};
 }
 function xGroups(L, dim, who){
   var m=Object.create(null), order=[];
   L.forEach(function(b){
-    var l = who==='P' ? b.al : b.ml; if(!(l>0)) return;                  // jis taraf ka hisaab dikh raha hai, usi ke daav
+    var l = who==='P' ? b.al : b.ml; if(!(l>0)) return;
     var g=xKey(b, dim, l); if(!m[g.k]){ m[g.k]={k:g.k, lab:g.lab, o:g.o, dr:g.dr, n:0, hit:0, l:0, j:0, c:0, net:0}; order.push(g.k); }
     var a=m[g.k], j = who==='P' ? b.aj : b.mj; a.n++; a.l+=l; a.j+=j; a.c += (who==='P' ? b.ac : b.mc); a.net += (who==='P' ? b.an : b.mn); if(j>0) a.hit++;
   });
@@ -571,17 +708,17 @@ function xSortG(G, dim, sort){
 }
 function xGroupHtml(k, L, dim){
   var x=xS(k), who=x.f.who, G=xGroups(L, dim, who);
-  if(!G.length) return '<div class="para">Is filter mein koi daav nahi.</div>';
+  if(!G.length) return '<div class="para">No bets match these filters.</div>';
   xSortG(G, dim, x.sort); XG=G;
-  var rows=[[XHEAD[dim]||'', 'Net', 'Laga', 'Daav', 'Hit', 'ROI', 'Jeeta', 'Commission']], fl=[true], T={n:0, hit:0, l:0, j:0, c:0, net:0};
+  var rows=[[XHEAD[dim]||'', 'Net', 'Staked', 'Bets', 'Hits', 'ROI', 'Won', 'Comm.']], fl=[true], T={n:0, hit:0, l:0, j:0, c:0, net:0};
   G.forEach(function(g){ rows.push([g.lab, rs(g.net), rs(g.l), String(g.n), String(g.hit), pct(g.net,g.l), rs(g.j), rs(g.c)]); fl.push(false); T.n+=g.n; T.hit+=g.hit; T.l+=g.l; T.j+=g.j; T.c+=g.c; T.net+=g.net; });
   rows.push(['TOTAL', rs(T.net), rs(T.l), String(T.n), String(T.hit), pct(T.net,T.l), rs(T.j), rs(T.c)]); fl.push(true);
-  return '<div class="cnt">Kisi line ke naam par dabao to uske daav khul jayenge.</div>'
+  return '<div class="cnt">Tap any row name to drill down to its individual bets.</div>'
     +'<div id="xgrp">'+tableHtml(rows, true, {flags:fl, a0:function(ri){ return (ri>0 && ri<=G.length && G[ri-1].dr) ? ' data-i="'+(ri-1)+'" onclick="xDrill(\''+k+'\', this)"' : ''; }})+'</div>';
 }
 function xListHtml(k, L){
   var x=xS(k), who=x.f.who, h='';
-  if(!L.length) return '<div class="para">Is filter mein koi daav nahi.</div>';
+  if(!L.length) return '<div class="para">No bets match these filters.</div>';
   var R=L.map(function(b, i){ return {b:b, i:i}; }), f;
   if(x.sort==='old') f=function(p,q){ return p.i-q.i; };
   else if(x.sort==='big') f=function(p,q){ return (mainL(q.b,who)-mainL(p.b,who)) || (q.i-p.i); };
@@ -594,87 +731,99 @@ function xListHtml(k, L){
   for(var i=0;i<R.length && shown<x.lim;i++){ var b=R[i].b;
     if(byDay && b.d!==prev){ var dn=dayNet[b.d]; h+='<div class="day"><div>'+esc(b.d)+'</div><span class="'+cls(dn)+'">'+rs(dn)+'</span></div>'; prev=b.d; }
     h+=betHtml(b, {who:who, date:!byDay}); shown++; }
-  if(shown<R.length) h+='<div style="text-align:center;margin-top:10px"><button class="btn" id="xmorebtn" onclick="xMore(\''+k+'\')">Baaki '+(R.length-shown)+' daav bhi dikhao</button></div>';
+  if(shown<R.length) h+='<div style="text-align:center;margin-top:10px"><button class="btn" id="xmorebtn" onclick="xMore(\''+k+'\')">Show remaining '+(R.length-shown)+' bets</button></div>';
   return h;
 }
 function xResHtml(k){
   var x=xS(k), f=x.f, L=xFiltered(k), s=xSum(L), act=xActive(k), h='';
   if(act.length){
     h+='<div class="chips" id="xchips">'+act.map(function(key){ return '<button class="chip" data-f="'+key+'" onclick="xClr(\''+k+'\', this.getAttribute(\'data-f\'))">'+esc(xLabel(k,key))+' \u2715</button>'; }).join('')
-      +(act.length>1 ? '<button class="chip all" onclick="xClrAll(\''+k+'\')">Sab hatao</button>' : '')+'</div>';
+      +(act.length>1 ? '<button class="chip all" onclick="xClrAll(\''+k+'\')">Clear all</button>' : '')+'</div>';
   }
-  if(x.back) h+='<div class="chips"><button class="chip all" id="xback" onclick="xBack(\''+k+'\')">\u2190 '+esc(x.back.lab)+' par wapas</button></div>';
+  if(x.back) h+='<div class="chips"><button class="chip all" id="xback" onclick="xBack(\''+k+'\')">\u2190 Back to '+esc(x.back.lab)+'</button></div>';
   h+='<div class="sum" id="bsum">'+xSumHtml(k, s, f.who)+'</div>';
-  h+='<div class="flt"><select id="xview" onchange="xView(\''+k+'\', this.value)"><option value="list"'+(x.view==='list'?' selected':'')+'>Dikhao: saare daav</option>'
-    +XDIM.map(function(d){ return '<option value="g:'+d[0]+'"'+(x.view==='g:'+d[0]?' selected':'')+'>Jod: '+d[1]+'</option>'; }).join('')+'</select>'
+  h+='<div class="flt"><select id="xview" onchange="xView(\''+k+'\', this.value)"><option value="list"'+(x.view==='list'?' selected':'')+'>View: Individual bets</option>'
+    +XDIM.map(function(d){ return '<option value="g:'+d[0]+'"'+(x.view==='g:'+d[0]?' selected':'')+'>Group by: '+d[1]+'</option>'; }).join('')+'</select>'
     +'<select id="xsort" onchange="xSort(\''+k+'\', this.value)">'+XSORT.map(function(o){ return '<option value="'+o[0]+'"'+(x.sort===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>';
   h+= (x.view==='list') ? xListHtml(k, L) : xGroupHtml(k, L, x.view.slice(2));
   return h;
 }
 function vX(k){
-  var D=xSrc(k); if(!D) return '<div class="para">'+(k==='led'?'Ledger':'Entry')+' tab nahi mili.</div>';
+  var D=xSrc(k); if(!D) return '<div class="para">'+(k==='led'?'Ledger':'Entry')+' tab not found.</div>';
   var x=xS(k), f=x.f;
   function sel(key, lab, vals, labs){
     if(f[key]!=='all' && vals.indexOf(f[key])<0){ vals=vals.concat([f[key]]); if(labs) labs=labs.concat([xLabel(k,key)]); }
-    return '<select data-f="'+key+'" onchange="xSet(\''+k+'\', this.getAttribute(\'data-f\'), this.value)"><option value="all">'+lab+': sab</option>'
+    return '<select data-f="'+key+'" onchange="xSet(\''+k+'\', this.getAttribute(\'data-f\'), this.value)"><option value="all">'+lab+': All</option>'
       +vals.map(function(v, i){ return '<option value="'+esc(v)+'"'+(f[key]===v?' selected':'')+'>'+esc(labs?labs[i]:v)+'</option>'; }).join('')+'</select>';
   }
   function vals(p){ return uniq(D.map(function(b){ return b[p]; })); }
-  var months=uniq(D.map(bMon)).sort().reverse();
+  var allMonths=uniq(D.map(bMon)).sort().reverse();
+  var years=uniq(allMonths.map(function(m){ return m.slice(0,4); })).sort().reverse();
+  var months=(f.yr!=='all') ? allMonths.filter(function(m){ return m.slice(0,4)===f.yr; }) : allMonths;
   var ts=D.map(function(b){ return b.t; }).filter(function(t){ return t!==null; }), lo=ts.length?isoOf(Math.min.apply(null,ts)):'', hi=ts.length?isoOf(Math.max.apply(null,ts)):'';
   var hasPend=D.some(function(b){ return b.res!=='Haan' && b.res!=='Nahi'; });
-  var h='<div class="cnt" id="xintro">'+(k==='led' ? 'Phone se lagi saari game (sheet ki \u201CLedger\u201D tab)'+(D.length?', '+esc(D[0].d)+' se':'')+'. Isme doosron ka paisa bhi hai.'
-                                                   : 'Aapke apne daav (sheet ki \u201CEntry\u201D tab)'+(D.length?', '+esc(D[0].d)+' se':'')+'.')+'</div>';
-  h+='<div class="flt">'+sel('dt','Tarikh',['today','yest','d7','d30'].concat(months.map(function(m){ return 'm:'+m; })).concat(['custom']),
-                             ['Aaj','Kal','Pichhle 7 din','Pichhle 30 din'].concat(months.map(monLabel)).concat(['Apni tarikh\u2026']))
+  var h='<div class="cnt" id="xintro">'+(k==='led' ? 'All bets placed from phone (Sheet &#8220;Ledger&#8221; tab)'+(D.length?', from '+esc(D[0].d):'')+'. Includes all entries.'
+                                                   : 'Your personal bets (Sheet &#8220;Entry&#8221; tab + live phone bets)'+(D.length?', from '+esc(D[0].d):'')+'.')+'</div>';
+  // Explicit Year, Month, Quick Period + Always-visible Calendar From/To pickers
+  h+='<div class="flt">'
+    +sel('yr','Year',years)
+    +sel('mon','Month',months,months.map(monLabel))
+    +sel('dt','Period',['today','yest','d7','d30'],['Today','Yesterday','Last 7 days','Last 30 days'])
     +sel('mkt','Market',vals('mkt'))+sel('mod','Model',vals('mod'))+sel('kw','Khaiwala',vals('kw'))
-    +sel('res','Result',['Haan','Nahi'].concat((k!=='led' || hasPend)?['baaki']:[]),['Aaya','Nahi aaya'].concat((k!=='led' || hasPend)?['Result baaki']:[]))
-    +sel('khel','Khel',vals('khel'))+'</div>';
-  h+='<div class="flt" id="xcust"'+(f.dt==='custom'?'':' hidden')+'><label>Se <input type="date" id="xfrom" value="'+esc(f.from)+'" min="'+lo+'" max="'+hi+'" onchange="xSet(\''+k+'\', \'from\', this.value)"></label>'
-    +'<label>Tak <input type="date" id="xto" value="'+esc(f.to)+'" min="'+lo+'" max="'+hi+'" onchange="xSet(\''+k+'\', \'to\', this.value)"></label></div>';
-  h+='<div class="flt srow"><input type="search" id="xq" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Dhoondo: number ya shabd" value="'+esc(f.q)+'" oninput="xQ(\''+k+'\', this.value)">'
+    +sel('res','Result',['Haan','Nahi'].concat((k!=='led' || hasPend)?['baaki']:[]),['Won','Lost'].concat((k!=='led' || hasPend)?['Pending']:[]))
+    +sel('khel','Type',vals('khel'))+'</div>';
+  h+='<div class="flt drow" id="xcust"><label>From <input type="date" id="xfrom" value="'+esc(f.from)+'" min="'+lo+'" max="'+hi+'" onchange="xSet(\''+k+'\', \'from\', this.value)"></label>'
+    +'<label>To <input type="date" id="xto" value="'+esc(f.to)+'" min="'+lo+'" max="'+hi+'" onchange="xSet(\''+k+'\', \'to\', this.value)"></label></div>';
+  h+='<div class="flt srow"><input type="search" id="xq" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search number, note..." value="'+esc(f.q)+'" oninput="xQ(\''+k+'\', this.value)">'
     +'<button class="btn plain" id="xbtn" onclick="xToggle(\''+k+'\')">'+xBtnText(k)+'</button></div>';
   h+='<div class="flt" id="xmore"'+(x.open?'':' hidden')+'>'
-    +sel('wd','Din',['0','1','2','3','4','5','6'],WDN)
-    +((k!=='led' && HK.P) ? sel('who','Kiska',['M','P'],['Mera',HK.P]) : '')
-    +sel('sz','Kul laga',['0','1','2','3'],[szLabel(0),szLabel(1),szLabel(2),szLabel(3)])
+    +sel('wd','Weekday',['0','1','2','3','4','5','6'],WDN)
+    +((k!=='led' && HK.P) ? sel('who','Whose',['M','P'],['Mine',HK.P]) : '')
+    +sel('sz','Bet Size',['0','1','2','3'],[szLabel(0),szLabel(1),szLabel(2),szLabel(3)])
     +'</div>';
   return h+'<div id="xres">'+xResHtml(k)+'</div>';
 }
 function xDraw(k){ if(HK.tab===k) $('view').innerHTML=vX(k); }
 function xRes(k){ var e=$('xres'); if(HK.tab===k && e){ e.innerHTML=xResHtml(k); var b=$('xbtn'); if(b) b.textContent=xBtnText(k); } }
 function xSet(k, key, v){
-  var x=xS(k); x.f[key]=v; x.back=null; x.lim=XLIM;
-  if(key==='dt' && v==='custom' && !x.f.from && !x.f.to){          // pehli baar: poori had bhar do, phir aap badal lo
-    var ts=(xSrc(k)||[]).map(function(b){ return b.t; }).filter(function(t){ return t!==null; });
-    if(ts.length){ x.f.from=isoOf(Math.min.apply(null,ts)); x.f.to=isoOf(Math.max.apply(null,ts)); }
-  }
+  var x=xS(k), f=x.f; f[key]=v; x.back=null; x.lim=XLIM;
+  if(key==='yr'){ if(f.mon!=='all' && v!=='all' && f.mon.slice(0,4)!==v) f.mon='all'; f.dt='all'; f.from=''; f.to=''; }
+  if(key==='mon'){ if(v!=='all') f.yr=v.slice(0,4); f.dt='all'; f.from=''; f.to=''; }
+  if(key==='dt'){ if(v!=='all'){ f.yr='all'; f.mon='all'; f.from=''; f.to=''; } }
+  if(key==='from' || key==='to'){ if(f.from || f.to){ f.yr='all'; f.mon='all'; f.dt='all'; } }
   xDraw(k);
 }
 function setF(key, v){ xSet(HK.tab==='led' ? 'led' : 'bets', key, v); }
-function xClr(k, key){ var x=xS(k); if(key==='dt'){ x.f.dt='all'; x.f.from=''; x.f.to=''; } else if(key==='q') x.f.q=''; else x.f[key]='all'; x.back=null; x.lim=XLIM; xDraw(k); }
+function xClr(k, key){
+  var x=xS(k), f=x.f;
+  if(key==='cal'){ f.from=''; f.to=''; }
+  else if(key==='q') f.q='';
+  else { f[key]='all'; if(key==='yr') f.mon='all'; }
+  x.back=null; x.lim=XLIM; xDraw(k);
+}
 function xClrAll(k){ var x=xS(k); x.f=xDefault(); x.back=null; x.lim=XLIM; xDraw(k); }
 function xQ(k, v){ var x=xS(k); x.f.q=v; x.lim=XLIM; if(XQT) clearTimeout(XQT); XQT=setTimeout(function(){ XQT=null; xRes(k); }, 140); }
 function xView(k, v){ var x=xS(k); x.view=v; x.lim=XLIM; xRes(k); }
 function xSort(k, v){ var x=xS(k); x.sort=v; x.lim=XLIM; xRes(k); }
 function xMore(k){ xS(k).lim=1e9; xRes(k); }
 function xToggle(k){ var x=xS(k); x.open=!x.open; var e=$('xmore'); if(e) e.hidden=!x.open; var b=$('xbtn'); if(b) b.textContent=xBtnText(k); }
-function xDrill(k, el){                        // jod ki line par dabaya: wahi chhaant laga kar uske daav dikhao
+function xDrill(k, el){
   var g=XG[+el.getAttribute('data-i')]; if(!g || !g.dr) return;
   var x=xS(k), lab=''; XDIM.forEach(function(d){ if('g:'+d[0]===x.view) lab=d[1]; });
   x.back={f:JSON.parse(JSON.stringify(x.f)), view:x.view, lab:lab};
+  if(g.dr.from || g.dr.to){ x.f.yr='all'; x.f.mon='all'; x.f.dt='all'; }
   for(var p in g.dr){ if(Object.prototype.hasOwnProperty.call(g.dr, p)) x.f[p]=g.dr[p]; }
   x.view='list'; x.lim=XLIM; xDraw(k); try{ window.scrollTo(0,0); }catch(e){}
 }
 function xBack(k){ var x=xS(k); if(!x.back) return; x.f=x.back.f; x.view=x.back.view; x.back=null; x.lim=XLIM; xDraw(k); }
 
-// ── tab: sheet ki koi bhi tab, jaisi hai waisi (upar dhoondne ka khana; lambi list ho to column ki chhaant) ───
+// ── Raw Sheet tabs: search + column filters ────────────────────────────────────────────────────────────
 var BLANK='__khaali__', TQT=null;
-function hdrFlags(rows, firstIsHeader){        // kaun si line heading ki hai
+function hdrFlags(rows, firstIsHeader){
   return rows.map(function(r, ri){
     var first=''; for(var q=0;q<r.length;q++){ if(String(r[q]).trim()){ first=String(r[q]); break; } }
     var hrow = (ri===0 && firstIsHeader) || (isCaps(first) && !isNum(first));
-    if(!hrow && ri+1<rows.length){               // 3+ khane, koi number nahi, aur theek neeche wali line mein number hain -> ye heading ki line hai
+    if(!hrow && ri+1<rows.length){
       var tx=0, nm=0; r.forEach(function(x){ if(String(x).trim()){ if(isNum(x)) nm++; else tx++; } });
       if(tx>=3 && nm===0 && rows[ri+1].some(function(x){ return isNum(x); })) hrow=true;
     }
@@ -701,7 +850,7 @@ function tableHtml(rows, firstIsHeader, opt){
   });
   return h+'</table></div>';
 }
-function tabItems(name){                       // tab ke hisse: heading (ttl2 / sec / para) ya table ka tukda
+function tabItems(name){
   var rows=rowsOf(name), out=[], blk=[];
   function flush(){ if(blk.length){ out.push({k:'b', rows:blk, fh:!blk[0].some(function(x){ return isNum(x); })}); blk=[]; } }
   rows.forEach(function(r, i){
@@ -718,12 +867,12 @@ function tabItems(name){                       // tab ke hisse: heading (ttl2 / 
   flush();
   return out;
 }
-function listInfo(it){                         // kya ye tukda ek saaf lambi list hai (upar ek heading ki line, neeche 10+ line)? haan to: tarikh / mahine, chhaantne layak column, net ka column
+function listInfo(it){
   if(it.li!==undefined) return it.li;
   it.li=null;
   var rows=it.rows, fl=hdrFlags(rows, it.fh), hi = fl[0] ? 0 : (fl[1] ? 1 : -1), i, j;
   if(hi<0) return null;
-  var ft=rows.length; while(ft>hi+1 && fl[ft-1]) ft--;                 // sabse neeche ki 'TOTAL' jaisi line: list ka hissa nahi (chhaant lagne par nahi dikhti, kyunki wo poori list ka jod hai)
+  var ft=rows.length; while(ft>hi+1 && fl[ft-1]) ft--;
   for(i=hi+1;i<ft;i++){ if(fl[i]) return null; }
   var data=rows.slice(hi+1, ft), H=rows[hi], filled=0, W=0;
   data.forEach(function(r){ if(cell(r,0).trim()) filled++; if(r.length>W) W=r.length; });
@@ -739,8 +888,8 @@ function listInfo(it){                         // kya ye tukda ek saaf lambi lis
     if(dist.length<1 || nopt<2 || nopt>12 || dist.length*2>data.length) continue;
     if(dist.some(function(v){ return v.length>30; })) continue;
     var allNum=dist.every(isNum);
-    if(allNum && !dist.every(function(v){ return /^\d{1,2}%?$/.test(v); })) continue;         // rakam wale column nahi; 0 / 1, 5% jaise chhote ank theek
-    if(li.dcol>=0 && dist.every(function(v){ return /^\d{4}-\d{2}$/.test(v); })) continue;      // mahine ka column: wo chhaant tarikh se ban chuki
+    if(allNum && !dist.every(function(v){ return /^\d{1,2}%?$/.test(v); })) continue;
+    if(li.dcol>=0 && dist.every(function(v){ return /^\d{4}-\d{2}$/.test(v); })) continue;
     if(allNum) dist.sort(function(a,b){ return num(a)-num(b); });
     li.sel.push({j:j, lab:hd, vals:dist, blank:blanks>0});
   }
@@ -757,25 +906,25 @@ function tRowOk(st, bi, li, r, words){
 }
 function tBody(name){
   var items=tabItems(name), st=tS(name), words=qWords(st.q), anyF=tActive(st)>0, h='', shown=0, pend=null, force=false;
-  if(words.length || anyF) h+='<div class="chips"><button class="chip all" id="tclr" onclick="tClr()">Filter hatao \u2715</button></div>';
+  if(words.length || anyF) h+='<div class="chips"><button class="chip all" id="tclr" onclick="tClr()">Clear filters \u2715</button></div>';
   items.forEach(function(it, bi){
     if(it.k==='h'){
       if(!words.length){ h+='<div class="'+it.c+'">'+esc(it.t)+'</div>'; return; }
       var hit=qHit(hayOf([it.t]), words);
-      if(it.c==='ttl2'){ h+='<div class="ttl2">'+esc(it.t)+'</div>'; return; }                 // tab ka naam hamesha
+      if(it.c==='ttl2'){ h+='<div class="ttl2">'+esc(it.t)+'</div>'; return; }
       if(it.c==='para'){ if(hit){ h+='<div class="para">'+esc(it.t)+'</div>'; shown++; } return; }
-      if(hit){ h+='<div class="sec">'+esc(it.t)+'</div>'; shown++; force=true; pend=null; }      // heading hi mil gayi: uske neeche ki poori table
-      else { pend=it; force=false; }                                                           // heading tabhi dikhegi jab neeche kuch mile
+      if(hit){ h+='<div class="sec">'+esc(it.t)+'</div>'; shown++; force=true; pend=null; }
+      else { pend=it; force=false; }
       return;
     }
     var li=listInfo(it), blkF = li ? tActive(st, bi)>0 : false, w = force ? [] : words;
-    if(!w.length && !blkF){                      // koi chhaant nahi (ya heading hi mil gayi): poori table, bilkul pehle jaisi
+    if(!w.length && !blkF){
       if(pend){ h+='<div class="sec">'+esc(pend.t)+'</div>'; pend=null; }
       h+=tableHtml(it.rows, it.fh); shown+=it.rows.length; force=false; return;
     }
     var rows=it.rows, fl = li ? li.fl : hdrFlags(rows, it.fh), vis=[], vfl=[], total=0, kept=0, ph=[], lastData=false;
     rows.forEach(function(r, i){
-      if(li ? i<=li.hi : fl[i]){ if(!li && lastData) ph=[]; lastData=false; ph.push(i); return; }      // heading ki line: tabhi, jab uske neeche ki koi line dikhe
+      if(li ? i<=li.hi : fl[i]){ if(!li && lastData) ph=[]; lastData=false; ph.push(i); return; }
       if(li && i>=li.ft) return;
       lastData=true; total++;
       if(!(li ? tRowOk(st, bi, li, r, w) : qHit(hayOf(r.map(String)), w))) return;
@@ -784,28 +933,28 @@ function tBody(name){
     });
     if(!kept && !(li && blkF)){ pend=null; force=false; return; }
     if(pend){ h+='<div class="sec">'+esc(pend.t)+'</div>'; pend=null; }
-    if(li) h+='<div class="cnt tcnt">'+kept+' line dikh rahi hain ('+total+' mein se)</div>';
+    if(li) h+='<div class="cnt tcnt">Showing '+kept+' of '+total+' rows</div>';
     if(!kept){ for(var q=0;q<=li.hi;q++){ vis.push(rows[q]); vfl.push(fl[q]); } }
     h+=tableHtml(vis, false, {flags:vfl}); shown+=kept; force=false;
   });
-  if(words.length && !shown) h+='<div class="cnt" id="tnone">Is tab mein \u201C'+esc(String(st.q).trim())+'\u201D nahi mila.</div>';
+  if(words.length && !shown) h+='<div class="cnt" id="tnone">No matches for \u201C'+esc(String(st.q).trim())+'\u201D in this tab.</div>';
   return h;
 }
-function tBtnText(n, open){ return 'Column filter'+(n?' ('+n+')':'')+(open?' \u25B4':' \u25BE'); }
+function tBtnText(n, open){ return 'Column filters'+(n?' ('+n+')':'')+(open?' \u25B4':' \u25BE'); }
 function vTable(name){
-  var items=tabItems(name); if(!items.length) return '<div class="para">Ye tab khaali hai.</div>';
+  var items=tabItems(name); if(!items.length) return '<div class="para">This tab is empty.</div>';
   var st=tS(name), ctl='', valid=Object.create(null), key;
   items.forEach(function(it, bi){
     if(it.k!=='b') return; var li=listInfo(it); if(!li) return;
     function sel(key, lab, vals, labs){ valid[key]=vals; var cur=(st.c[key]===undefined || vals.indexOf(st.c[key])<0) ? 'all' : st.c[key];
-      return '<select data-c="'+esc(key)+'" onchange="tSet(this.getAttribute(\'data-c\'), this.value)"><option value="all">'+esc(lab)+': sab</option>'
+      return '<select data-c="'+esc(key)+'" onchange="tSet(this.getAttribute(\'data-c\'), this.value)"><option value="all">'+esc(lab)+': All</option>'
         +vals.map(function(v, i){ return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(labs?labs[i]:v)+'</option>'; }).join('')+'</select>'; }
-    if(li.months.length) ctl+=sel(bi+':mon', 'Mahina', li.months, li.months.map(monLabel));
-    li.sel.forEach(function(c){ ctl+=sel(bi+':'+c.j, c.lab.length>22 ? c.lab.slice(0,21)+'\u2026' : c.lab, c.vals.concat(c.blank?[BLANK]:[]), c.vals.concat(c.blank?['(khaali)']:[])); });
-    if(li.ncol>=0){ var nl=cell(it.rows[li.hi], li.ncol).trim(); ctl+=sel(bi+':net', nl.length>22 ? nl.slice(0,21)+'\u2026' : nl, ['pos','neg'], ['fayda (+)','ghaata (\u2212)']); }
+    if(li.months.length) ctl+=sel(bi+':mon', 'Month', li.months, li.months.map(monLabel));
+    li.sel.forEach(function(c){ ctl+=sel(bi+':'+c.j, c.lab.length>22 ? c.lab.slice(0,21)+'\u2026' : c.lab, c.vals.concat(c.blank?[BLANK]:[]), c.vals.concat(c.blank?['(Blank)']:[])); });
+    if(li.ncol>=0){ var nl=cell(it.rows[li.hi], li.ncol).trim(); ctl+=sel(bi+':net', nl.length>22 ? nl.slice(0,21)+'\u2026' : nl, ['pos','neg'], ['Profit (+)','Loss (\u2212)']); }
   });
-  for(key in st.c){ if(Object.prototype.hasOwnProperty.call(st.c, key) && (!valid[key] || (st.c[key]!=='all' && valid[key].indexOf(st.c[key])<0))) delete st.c[key]; }      // jo column filter ab is sheet se mel nahi khata (column badal gaye), use bhool jao
-  var h='<div class="flt srow"><input type="search" id="tq" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Is tab mein dhoondo" value="'+esc(st.q)+'" oninput="tQ(this.value)">'
+  for(key in st.c){ if(Object.prototype.hasOwnProperty.call(st.c, key) && (!valid[key] || (st.c[key]!=='all' && valid[key].indexOf(st.c[key])<0))) delete st.c[key]; }
+  var h='<div class="flt srow"><input type="search" id="tq" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search in this tab" value="'+esc(st.q)+'" oninput="tQ(this.value)">'
     +(ctl ? '<button class="btn plain" id="tbtn" onclick="tToggle()">'+tBtnText(tActive(st), st.open)+'</button>' : '')+'</div>';
   if(ctl) h+='<div class="flt" id="tmore"'+(st.open?'':' hidden')+'>'+ctl+'</div>';
   return h+'<div id="tres">'+tBody(name)+'</div>';
@@ -817,17 +966,17 @@ function tQ(v){ tS(tName()).q=v; if(TQT) clearTimeout(TQT); TQT=setTimeout(funct
 function tToggle(){ var st=tS(tName()); st.open=!st.open; var e=$('tmore'); if(e) e.hidden=!st.open; var b=$('tbtn'); if(b) b.textContent=tBtnText(tActive(st), st.open); }
 function tClr(){ var n=tName(); TF[n]={q:'', open:tS(n).open, c:{}}; tDraw(); }
 
-// ── dhaancha ──────────────────────────────────────────────────────────────────────────────────────────
+// ── Chrome & Routing ───────────────────────────────────────────────────────────────────────────────────
 function renderMeta(){
-  var E=entryModel()||[], t='Sheet se liya: <b>'+esc(fmtWhen(HK.data && HK.data.synced_at))+'</b>';
+  var E=entryModel()||[], t='Sheet synced: <b>'+esc(fmtWhen(HK.data && HK.data.synced_at))+'</b>';
   var E0=rowsOf('Entry'), hi0=findRow(E0, function(r){ return cell(r,0)==='Tarikh'; }), lastSh='';
   for(var ri=E0.length-1;ri>hi0;ri--){ if(cell(E0[ri],0).trim()){ lastSh=cell(E0[ri],0); break; } }
-  if(lastSh) t+=' \u2022 sheet mein aakhri daav: <b>'+esc(lastSh)+'</b>'; else if(E.length) t+=' \u2022 sheet mein aakhri daav: <b>'+esc(E[E.length-1].d)+'</b>';
-  if(HK.pb&&HK.pb.length) t+=' \u2022 <span style="color:#93c5fd">+'+HK.pb.length+' phone se</span>';
-  if(!HK.fresh) t+=' \u2022 <span class="amb">internet nahi mila, pichhli copy</span>';
+  if(lastSh) t+=' &bull; last bet in sheet: <b>'+esc(lastSh)+'</b>'; else if(E.length) t+=' &bull; last bet: <b>'+esc(E[E.length-1].d)+'</b>';
+  if(HK.pb&&HK.pb.length) t+=' &bull; <span style="color:#93c5fd">+'+HK.pb.length+' from phone</span>';
+  if(!HK.fresh) t+=' &bull; <span class="amb">offline, saved copy</span>';
   $('meta').innerHTML=t;
 }
-function tabList(){ var L=[['saar','Saar'],['bets','Daav']]; if(ledgerModel()) L.push(['led','Poora khata']); (HK.data.tabs||[]).forEach(function(t){ L.push(['t:'+t.name, t.name]); }); return L; }
+function tabList(){ var L=[['saar','Summary'],['bets','My Bets']]; if(ledgerModel()) L.push(['led','All Ledger']); (HK.data.tabs||[]).forEach(function(t){ L.push(['t:'+t.name, t.name]); }); return L; }
 function renderTabs(){ $('tabs').innerHTML=tabList().map(function(t){ return '<button class="tab'+(HK.tab===t[0]?' on':'')+'" data-k="'+esc(t[0])+'" onclick="go(this.getAttribute(\'data-k\'))">'+esc(t[1])+'</button>'; }).join(''); }
 function go(k){
   if(!HK.data) return;
@@ -843,7 +992,12 @@ function hkShow(d){
   $('lock').hidden=true; $('app').hidden=false; $('b-ref').hidden=false; $('b-lock').hidden=false;
   hkBuildPhone(); renderMeta(); go(HK.tab);
 }
-window.addEventListener('storage', function(e){ if(e && e.key===LS_BENV && HK.env && HK.data){ var k=hkCachedKey(HK.env); if(k) hkFetchBetsEnv().then(function(be){ HK.betsEnv=be; return hkOpenBets(k); }).then(function(){ if(HK.data) hkShow(HK.data); }); } });
+window.addEventListener('storage', function(e){
+  if(e && e.key===LS_BENV && HK.env && HK.data){
+    var k=hkCachedKey(HK.env);
+    if(k) hkFetchBetsEnv().then(function(be){ HK.betsEnv=be; return hkOpenBets(k); }).then(function(){ if(HK.data) hkShow(HK.data); });
+  }
+});
 hkStart();
 </script>
 </body>

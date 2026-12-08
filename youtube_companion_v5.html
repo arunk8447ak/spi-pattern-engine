@@ -4173,14 +4173,14 @@ window.SPI_BET_MODEL="V5";
   };
 
   window.spiBetUnlock = function(id){
-    if(!(window.crypto && crypto.subtle && window.TextEncoder)){ showMsg(id, 'Browser crypto support nahi.', 'err'); return Promise.resolve(); }
+    if(!(window.crypto && crypto.subtle && window.TextEncoder)){ showMsg(id, 'Browser crypto not supported.', 'err'); return Promise.resolve(); }
     var inp = document.getElementById('bet-pw-'+id);
     var code = inp ? inp.value : '';
-    if(normCode(code).length < 4){ showMsg(id, 'Hisaab password daalo.', 'err'); return Promise.resolve(); }
-    showMsg(id, 'Khol raha hoon...', 'ok');
+    if(normCode(code).length < 4){ showMsg(id, 'Enter password.', 'err'); return Promise.resolve(); }
+    showMsg(id, 'Unlocking...', 'ok');
     var ready = SB.env ? Promise.resolve(SB.env) : fetchRemoteContents().then(function(r){ if(r.env){ SB.env=r.env; lsSet(LS_ENV, JSON.stringify(r.env)); } return SB.env; });
     return ready.then(function(env){
-      if(!env) throw new Error('hisaab_bets.json nahi mili');
+      if(!env) throw new Error('hisaab_bets.json not found');
       return deriveKey(code, env).then(function(k){
         return decryptEnv(env, k).then(function(p){
           SB.keyBytes = k; SB.plain = p;
@@ -4190,7 +4190,7 @@ window.SPI_BET_MODEL="V5";
         });
       });
     }).catch(function(e){
-      showMsg(id, (e && e.message && e.message.indexOf('hisaab_bets')>=0) ? 'File load nahi hui. Internet check karo.' : 'Password galat hai.', 'err');
+      showMsg(id, (e && e.message && e.message.indexOf('hisaab_bets')>=0) ? 'Could not load file. Check internet.' : 'Wrong password.', 'err');
     });
   };
 
@@ -4205,7 +4205,7 @@ window.SPI_BET_MODEL="V5";
     var info = SB.cards[id], totEl = document.getElementById('bet-tot-'+id), btn = document.getElementById('bet-save-'+id);
     if(!info || !totEl) return;
     var amt = Math.round(Number(val) || 0), n = info.nums.length;
-    totEl.innerHTML = (amt > 0 && n > 0) ? (n+' num &times; '+fmtRs(amt)+' = <b>Kul '+fmtRs(n*amt)+'</b>') : (n+' number is card par');
+    totEl.innerHTML = (amt > 0 && n > 0) ? (n+' num &times; '+fmtRs(amt)+' = <b>Total '+fmtRs(n*amt)+'</b>') : (n+' numbers on this card');
     if(btn) btn.disabled = !(amt > 0 && n > 0 && SB.kw && !SB.busy);
   };
 
@@ -4258,10 +4258,10 @@ window.SPI_BET_MODEL="V5";
 
   window.spiBetSave = function(id){
     if(SB.busy) return Promise.resolve();
-    var info = SB.cards[id]; if(!info || !info.nums.length){ showMsg(id, 'Is card par koi number nahi hai.', 'err'); return Promise.resolve(); }
+    var info = SB.cards[id]; if(!info || !info.nums.length){ showMsg(id, 'No numbers on this card.', 'err'); return Promise.resolve(); }
     var amt = Math.round(Number(SB.amt[id] || 0));
-    if(!(amt > 0)){ showMsg(id, 'Amount daalo.', 'err'); return Promise.resolve(); }
-    if(!SB.kw){ showMsg(id, 'Khaiwala chuno.', 'err'); return Promise.resolve(); }
+    if(!(amt > 0)){ showMsg(id, 'Enter amount.', 'err'); return Promise.resolve(); }
+    if(!SB.kw){ showMsg(id, 'Select Khaiwala.', 'err'); return Promise.resolve(); }
     var bet = {
       id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
       d: info.date,
@@ -4278,7 +4278,7 @@ window.SPI_BET_MODEL="V5";
     };
     SB.busy = true;
     var btn = document.getElementById('bet-save-'+id);
-    if(btn){ btn.disabled = true; btn.textContent = 'Save ho raha hai...'; }
+    if(btn){ btn.disabled = true; btn.textContent = 'Saving...'; }
     showMsg(id, '', '');
     return mutateRemote(function(p){
       p.bets = (p.bets || []).concat([bet]);
@@ -4287,29 +4287,29 @@ window.SPI_BET_MODEL="V5";
       SB.busy = false; SB.amt[id] = '';
       if(typeof window.renderAll==='function') window.renderAll();
       if(typeof window.showAutoFetchToast==='function') window.showAutoFetchToast('Saved: '+bet.mkt+' '+bet.kw+' '+fmtRs(bet.n*bet.mr));
-      showMsg(id, 'Save ho gaya! Hisaab page mein dikh raha hai.', 'ok');
+      showMsg(id, 'Saved! Visible in Hisaab Tracker.', 'ok');
     }).catch(function(e){
       SB.busy = false;
       if(typeof window.renderAll==='function') window.renderAll();
-      showMsg(id, 'Save nahi hua: ' + (e && e.message || e), 'err');
+      showMsg(id, 'Save failed: ' + (e && e.message || e), 'err');
     });
   };
 
   window.spiBetUndo = function(cardId, betId){
     if(SB.busy || !betId) return Promise.resolve();
     SB.busy = true;
-    showMsg(cardId, 'Hata raha hoon...', 'ok');
+    showMsg(cardId, 'Removing...', 'ok');
     return mutateRemote(function(p){
       p.bets = (p.bets || []).filter(function(b){ return !(b.id===betId && !b.synced); });
       return p;
     }).then(function(){
       SB.busy = false;
       if(typeof window.renderAll==='function') window.renderAll();
-      if(typeof window.showAutoFetchToast==='function') window.showAutoFetchToast('Daav hata diya.');
+      if(typeof window.showAutoFetchToast==='function') window.showAutoFetchToast('Bet removed.');
     }).catch(function(e){
       SB.busy = false;
       if(typeof window.renderAll==='function') window.renderAll();
-      showMsg(cardId, 'Nahi hata: ' + (e && e.message || e), 'err');
+      showMsg(cardId, 'Undo failed: ' + (e && e.message || e), 'err');
     });
   };
 
@@ -4320,11 +4320,11 @@ window.SPI_BET_MODEL="V5";
     SB.cards[id] = { date: selDate, sheetMkt: sheetMkt, nums: nums };
     if(!SB.plain){
       return '<div class="betbox">'
-        + '<div class="bet-hd"><span class="bet-t" style="color:'+col+'">HISAAB SAVE ('+SB.model+')</span><span class="bet-sub">'+nums.length+' num &bull; locked</span></div>'
+        + '<div class="bet-hd"><span class="bet-t" style="color:'+col+'">BET ENTRY ('+SB.model+')</span><span class="bet-sub">'+nums.length+' num &bull; locked</span></div>'
         + '<div class="bet-lockrow">'
         + '<input id="bet-pw-'+id+'" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Hisaab password" onkeydown="if(event.key===String.fromCharCode(13))spiBetUnlock(\''+id+'\')">'
         + '<button type="button" class="bet-eye" onclick="spiBetTogglePw(\''+id+'\')">&#128065;</button>'
-        + '<button type="button" class="bet-btn" onclick="spiBetUnlock(\''+id+'\')">Kholo</button>'
+        + '<button type="button" class="bet-btn" onclick="spiBetUnlock(\''+id+'\')">Unlock</button>'
         + '</div>'
         + '<div class="bet-msg" id="bet-msg-'+id+'"></div>'
         + '</div>';
@@ -4335,7 +4335,7 @@ window.SPI_BET_MODEL="V5";
     var amt = Math.round(Number(val) || 0);
     var canSave = amt > 0 && nums.length > 0 && !!SB.kw && !SB.busy;
     var saved = (SB.plain.bets || []).filter(function(b){ return !b.deleted && b.d===selDate && b.mkt===sheetMkt && b.mod===SB.model; });
-    var totTxt = (amt > 0 && nums.length > 0) ? (nums.length+' num &times; '+fmtRs(amt)+' = <b>Kul '+fmtRs(nums.length*amt)+'</b>') : (nums.length+' number is card par');
+    var totTxt = (amt > 0 && nums.length > 0) ? (nums.length+' num &times; '+fmtRs(amt)+' = <b>Total '+fmtRs(nums.length*amt)+'</b>') : (nums.length+' numbers on this card');
     var kwBtns = kws.map(function(k){
       var n = k.name || String(k);
       return '<button type="button" class="bet-kw'+(SB.kw===n?' on':'')+'" data-kw="'+esc(n)+'" onclick="spiBetPickKw(\''+id+'\',this.getAttribute(\'data-kw\'))">'+esc(n)+'</button>';
@@ -4348,14 +4348,14 @@ window.SPI_BET_MODEL="V5";
       }).join('') + '</div>';
     }
     return '<div class="betbox">'
-      + '<div class="bet-hd"><span class="bet-t" style="color:'+col+'">HISAAB SAVE ('+SB.model+')</span><button type="button" class="bet-lk" onclick="spiBetLock()">&#128274; Lock</button></div>'
+      + '<div class="bet-hd"><span class="bet-t" style="color:'+col+'">BET ENTRY ('+SB.model+')</span><button type="button" class="bet-lk" onclick="spiBetLock()">&#128274; Lock</button></div>'
       + '<div class="bet-tabs">'
       + '<div class="bet-pane"><div class="bet-plbl">1. Amount ('+RS+' / no.)</div>'
       + '<input id="bet-amt-'+id+'" type="number" inputmode="numeric" min="1" step="1" class="bet-inp" value="'+esc(val)+'" placeholder="e.g. 300" oninput="spiBetAmtChg(\''+id+'\',this.value)">'
       + '<div class="bet-tot" id="bet-tot-'+id+'">'+totTxt+'</div></div>'
       + '<div class="bet-pane"><div class="bet-plbl">2. Khaiwala</div><div class="bet-kws" id="bet-kws-'+id+'">'+kwBtns+'</div></div>'
       + '</div>'
-      + '<button type="button" class="bet-save" id="bet-save-'+id+'"'+(canSave?'':' disabled')+' onclick="spiBetSave(\''+id+'\')">Save Daav</button>'
+      + '<button type="button" class="bet-save" id="bet-save-'+id+'"'+(canSave?'':' disabled')+' onclick="spiBetSave(\''+id+'\')">Save Bet</button>'
       + '<div class="bet-msg" id="bet-msg-'+id+'"></div>'
       + listH
       + '</div>';
