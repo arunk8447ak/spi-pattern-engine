@@ -447,6 +447,46 @@ table.ht tr:hover td{background:rgba(255,255,255,.04)}
 /* V7: History mein plan se hataye gaye number / skip wale din */
 .spd-drop{opacity:.45;text-decoration:line-through}
 .spd-skip{display:inline-block;font-size:8px;font-weight:800;letter-spacing:.5px;padding:1px 5px;border-radius:3px;border:1px solid rgba(239,68,68,.5);color:#fca5a5;margin-left:3px}
+
+/* 8 Dec 2026: Phone Bet Entry */
+/* Shared Bet Entry Box (.betbox) inside every market card of V3, V5, V7 */
+.betbox{border-top:1px solid var(--brd);background:rgba(255,255,255,.018);padding:11px 13px 13px;display:flex;flex-direction:column;gap:8px}
+.bet-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bet-t{font-size:9px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase}
+.bet-sub{font-size:10px;color:var(--mut)}
+.bet-lk{background:rgba(255,255,255,.04);border:1px solid var(--brd);color:var(--mut);border-radius:6px;padding:3px 8px;font-size:10px;font-weight:600;cursor:pointer;font-family:inherit}
+.bet-lockrow{display:flex;gap:6px;align-items:center}
+.bet-lockrow input{flex:1;min-width:0;background:var(--c2);border:1px solid var(--brd2);border-radius:7px;padding:7px 9px;color:#fff;font-size:16px;font-family:'JetBrains Mono',monospace;outline:none}
+.bet-lockrow input::placeholder{font-size:12px}
+.bet-lockrow input:focus{border-color:var(--des)}
+.bet-eye,.bet-btn{background:var(--c2);border:1px solid var(--brd2);color:var(--txt);border-radius:7px;padding:7px 11px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}
+.bet-btn{background:rgba(59,130,246,.16);border-color:rgba(59,130,246,.5);color:#93c5fd}
+.bet-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:340px){.bet-tabs{grid-template-columns:1fr}}
+.bet-pane{background:rgba(255,255,255,.025);border:1px solid var(--brd2);border-radius:9px;padding:8px 9px;min-width:0}
+.bet-plbl{font-size:8.5px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.bet-inp{width:100%;min-width:0;background:var(--c2);border:1px solid var(--brd2);border-radius:7px;padding:7px 9px;color:#fff;font-size:16px;font-weight:700;font-family:'JetBrains Mono',monospace;outline:none}
+.bet-inp::placeholder{font-size:12px;font-weight:400}
+.bet-inp:focus{border-color:var(--ok)}
+.bet-tot{font-size:10.5px;color:var(--mut);margin-top:5px;line-height:1.35;min-height:14px}
+.bet-tot b{color:var(--txt)}
+.bet-kws{display:flex;flex-wrap:wrap;gap:5px}
+.bet-kw{flex:1 1 auto;min-width:64px;background:var(--c2);border:1px solid var(--brd2);color:var(--mut);border-radius:7px;padding:7px 8px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit;text-align:center;transition:all .15s}
+.bet-kw.on{background:rgba(16,185,129,.18);border-color:#34d399;color:#fff}
+.bet-save{width:100%;background:rgba(16,185,129,.18);border:1.5px solid rgba(52,211,153,.65);color:#34d399;border-radius:8px;padding:9px 12px;font-size:12px;font-weight:800;letter-spacing:.4px;cursor:pointer;font-family:inherit;transition:opacity .15s}
+.bet-save:disabled{opacity:.45;cursor:not-allowed}
+.bet-msg{font-size:10.5px;color:var(--warn);min-height:0;line-height:1.4}
+.bet-msg:empty{display:none}
+.bet-msg.ok{color:#34d399}
+.bet-msg.err{color:#f87171}
+.bet-list{display:flex;flex-direction:column;gap:5px;margin-top:2px}
+.bet-item{display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--c2);border:1px solid var(--brd);border-radius:7px;padding:6px 8px;font-size:11px;line-height:1.35}
+.bet-itxt{min-width:0;word-break:break-word;color:#cbd5e1}
+.bet-itxt b{color:#fff}
+.bet-undo{flex:0 0 auto;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);color:#fca5a5;border-radius:6px;padding:4px 8px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit}
+.bet-stag{font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.bet-stag.sy{background:rgba(16,185,129,.16);color:#34d399}
+.bet-stag.ph{background:rgba(59,130,246,.16);color:#93c5fd}
 </style>
 </head>
 <body>
@@ -1489,7 +1529,7 @@ function renderCard(m){
       +'<button class="ctab'+(tab==='predict'?' on':'')+'" style="color:'+(tab==='predict'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="predict" onclick="setTab(this.dataset.id,this.dataset.tab)">Predict</button>'
       +'<button class="ctab'+(tab==='history'?' on':'')+'" style="color:'+(tab==='history'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="history" onclick="setTab(this.dataset.id,this.dataset.tab)">History</button>'
     +'</div>'
-    +'<div class="cbody">'+content+'</div>';
+    +'<div class="cbody">'+content+'</div>'+(window.spiBetHtml&&typeof pred!=='undefined'&&pred?spiBetHtml(id,col,selDate,pred):'');
 }
 function renderAll(){ MKTS.forEach(renderCard); }
 
@@ -2810,6 +2850,336 @@ var V7_TOOL_VERSION = '7.5';
         document.body.appendChild(b);
       }).catch(function(){});
   } catch(e) {}
+})();
+</script>
+
+<script>
+window.SPI_BET_MODEL="V7";
+/* ── Shared Phone Bet Logger (Encrypted AES-256-GCM -> hisaab_bets.json) ─────────────────
+   Zero Khaiwala names or real rupee amounts exist anywhere in HTML/JS; everything comes
+   from decrypting hisaab_bets.json with the Hisaab password (cached per device in HK_KEY_V1). */
+(function(){
+  "use strict";
+  var BETS_FILE = 'hisaab_bets.json';
+  var LS_KEY = 'HK_KEY_V1', LS_ENV = 'HK_BETS_ENV_V1';
+  var RS = '\u20B9';
+  var SB = window.__SB = {
+    model: window.SPI_BET_MODEL || 'V7',
+    env: null,          // current encrypted envelope {v,alg,kdf,iter,salt,iv,updated_at,ct}
+    keyBytes: null,     // derived 32-byte AES key matching env.salt & env.iter
+    plain: null,        // decrypted {v, kw:[{name,comm}], bets:[...]}
+    busy: false,
+    loading: false,
+    err: '',
+    amt: {},            // per-card typed Rs/number (preserved across re-renders)
+    kw: '',             // last picked Khaiwala name (after unlock only)
+    cards: {}           // per-card {date, sheetMkt, nums}
+  };
+
+  function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
+  function lsDel(k){ try{ window.localStorage.removeItem(k); }catch(e){} }
+  function ssGet(k){ try{ return window.sessionStorage.getItem(k); }catch(e){ return null; } }
+  function ssDel(k){ try{ window.sessionStorage.removeItem(k); }catch(e){} }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function normCode(c){ return String(c||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+  function b64d(s){ var b=atob(String(s||'').replace(/\s+/g,'')), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+  function b64e(u){ var c=8192, a=[]; for(var i=0;i<u.length;i+=c) a.push(String.fromCharCode.apply(null, u.subarray(i,i+c))); return btoa(a.join('')); }
+  function b64eUtf8(str){ return b64e(new TextEncoder().encode(str)); }
+  function b64dUtf8(b64){ return new TextDecoder().decode(b64d(b64)); }
+  function envOk(e){ return !!(e && e.ct && e.salt && e.iv && e.iter); }
+  function fmtRs(n){ return RS + Math.round(Number(n)||0).toLocaleString('en-IN'); }
+  function toSheetMkt(id){ return id==='Delhi' ? 'Delhi Bazar' : id; }
+
+  function cardNums(id, d, pred){
+    if(!pred) return [];
+    if(SB.model==='V7' && typeof window.v7ShowNums==='function') return window.v7ShowNums(id, d, pred) || [];
+    return (pred.cluster && pred.cluster.length) ? pred.cluster.slice() : [pred.j1, pred.j2];
+  }
+
+  function deriveKey(code, env){
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(normCode(code)), 'PBKDF2', false, ['deriveBits'])
+      .then(function(k){ return crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:b64d(env.salt), iterations:env.iter}, k, 256); })
+      .then(function(bits){ return new Uint8Array(bits); });
+  }
+  function decryptEnv(env, keyBytes){
+    return crypto.subtle.importKey('raw', keyBytes, {name:'AES-GCM'}, false, ['decrypt'])
+      .then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM', iv:b64d(env.iv)}, k, b64d(env.ct)); })
+      .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+  }
+  function encryptObj(plainObj, keyBytes, salt, iter){
+    var iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    var pt = new TextEncoder().encode(JSON.stringify(plainObj));
+    var now = new Date().toISOString();
+    return crypto.subtle.importKey('raw', keyBytes, {name:'AES-GCM'}, false, ['encrypt'])
+      .then(function(k){ return crypto.subtle.encrypt({name:'AES-GCM', iv:iv}, k, pt); })
+      .then(function(ct){
+        return { v:1, alg:'AES-256-GCM', kdf:'PBKDF2-SHA256', iter:iter, salt:salt, iv:b64e(iv), updated_at:now, ct:b64e(new Uint8Array(ct)) };
+      });
+  }
+
+  function cachedKeyFor(env){
+    var raw = lsGet(LS_KEY) || ssGet(LS_KEY); if(!raw) return null;
+    try{ var o=JSON.parse(raw); if(o.salt===env.salt && o.iter===env.iter && o.key) return b64d(o.key); }catch(e){}
+    return null;
+  }
+
+  function ghCfg(){
+    var s = (typeof window.getGHSettings==='function') ? window.getGHSettings() : null;
+    return (s && s.owner && s.repo) ? { owner:s.owner, repo:s.repo, branch:s.branch||'main', token:s.token||'' }
+                                     : { owner:'arunk8447ak', repo:'spi-pattern-engine', branch:'main', token:'' };
+  }
+
+  function fetchRemoteContents(){
+    var c = ghCfg();
+    if(c.token){
+      var url = 'https://api.github.com/repos/'+c.owner+'/'+c.repo+'/contents/'+BETS_FILE+'?ref='+encodeURIComponent(c.branch)+'&t='+Date.now();
+      return fetch(url, { cache:'no-store', headers:{'Authorization':'token '+c.token, 'Accept':'application/vnd.github.v3+json'} })
+        .then(function(r){
+          if(r.status===404) return { env:null, sha:null };
+          if(!r.ok) throw new Error('HTTP '+r.status);
+          return r.json().then(function(j){
+            var env = j.content ? JSON.parse(b64dUtf8(j.content)) : null;
+            return { env: envOk(env)?env:null, sha: j.sha||null };
+          });
+        });
+    }
+    return fetch(BETS_FILE+'?t='+Date.now(), {cache:'no-store'})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+      .then(function(env){ return { env: envOk(env)?env:null, sha: null }; });
+  }
+
+  function loadInitial(){
+    if(!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve();
+    SB.loading = true;
+    var loc = null;
+    try{ var raw=lsGet(LS_ENV); if(raw){ var e=JSON.parse(raw); if(envOk(e)) loc=e; } }catch(e){}
+    return fetchRemoteContents().then(function(r){
+      var env = r.env;
+      if(loc && (!env || String(loc.updated_at||'') > String(env.updated_at||''))) env = loc;
+      else if(env) lsSet(LS_ENV, JSON.stringify(env));
+      SB.env = env; SB.loading = false;
+      if(!env) return;
+      var k = cachedKeyFor(env);
+      if(!k) return;
+      return decryptEnv(env, k).then(function(p){
+        SB.keyBytes = k; SB.plain = p;
+        if(!SB.kw && p.kw && p.kw.length) SB.kw = p.kw[0].name;
+      }).catch(function(){ lsDel(LS_KEY); ssDel(LS_KEY); SB.keyBytes=null; SB.plain=null; });
+    }).catch(function(){
+      SB.loading = false;
+      if(loc){
+        SB.env = loc;
+        var k = cachedKeyFor(loc);
+        if(k) return decryptEnv(loc, k).then(function(p){ SB.keyBytes=k; SB.plain=p; if(!SB.kw && p.kw && p.kw.length) SB.kw=p.kw[0].name; }).catch(function(){});
+      }
+    }).then(function(){ if(typeof window.renderAll==='function') window.renderAll(); });
+  }
+
+  function showMsg(id, msg, kind){
+    var el = document.getElementById('bet-msg-'+id);
+    if(el){ el.textContent = msg||''; el.className = 'bet-msg'+(kind?' '+kind:''); }
+  }
+
+  window.spiBetTogglePw = function(id){
+    var inp = document.getElementById('bet-pw-'+id);
+    if(inp) inp.type = (inp.type==='password') ? 'text' : 'password';
+  };
+
+  window.spiBetUnlock = function(id){
+    if(!(window.crypto && crypto.subtle && window.TextEncoder)){ showMsg(id, 'Browser crypto support nahi.', 'err'); return Promise.resolve(); }
+    var inp = document.getElementById('bet-pw-'+id);
+    var code = inp ? inp.value : '';
+    if(normCode(code).length < 4){ showMsg(id, 'Hisaab password daalo.', 'err'); return Promise.resolve(); }
+    showMsg(id, 'Khol raha hoon...', 'ok');
+    var ready = SB.env ? Promise.resolve(SB.env) : fetchRemoteContents().then(function(r){ if(r.env){ SB.env=r.env; lsSet(LS_ENV, JSON.stringify(r.env)); } return SB.env; });
+    return ready.then(function(env){
+      if(!env) throw new Error('hisaab_bets.json nahi mili');
+      return deriveKey(code, env).then(function(k){
+        return decryptEnv(env, k).then(function(p){
+          SB.keyBytes = k; SB.plain = p;
+          if(!SB.kw && p.kw && p.kw.length) SB.kw = p.kw[0].name;
+          lsSet(LS_KEY, JSON.stringify({salt:env.salt, iter:env.iter, key:b64e(k)}));
+          if(typeof window.renderAll==='function') window.renderAll();
+        });
+      });
+    }).catch(function(e){
+      showMsg(id, (e && e.message && e.message.indexOf('hisaab_bets')>=0) ? 'File load nahi hui. Internet check karo.' : 'Password galat hai.', 'err');
+    });
+  };
+
+  window.spiBetLock = function(){
+    lsDel(LS_KEY); ssDel(LS_KEY);
+    SB.keyBytes = null; SB.plain = null; SB.kw = '';
+    if(typeof window.renderAll==='function') window.renderAll();
+  };
+
+  window.spiBetAmtChg = function(id, val){
+    SB.amt[id] = val;
+    var info = SB.cards[id], totEl = document.getElementById('bet-tot-'+id), btn = document.getElementById('bet-save-'+id);
+    if(!info || !totEl) return;
+    var amt = Math.round(Number(val) || 0), n = info.nums.length;
+    totEl.innerHTML = (amt > 0 && n > 0) ? (n+' num &times; '+fmtRs(amt)+' = <b>Kul '+fmtRs(n*amt)+'</b>') : (n+' number is card par');
+    if(btn) btn.disabled = !(amt > 0 && n > 0 && SB.kw && !SB.busy);
+  };
+
+  window.spiBetPickKw = function(id, kwName){
+    SB.kw = kwName;
+    var cards = Object.keys(SB.cards);
+    cards.forEach(function(cid){
+      var box = document.getElementById('bet-kws-'+cid);
+      if(box){
+        Array.prototype.forEach.call(box.querySelectorAll('.bet-kw'), function(b){
+          b.className = 'bet-kw' + (b.getAttribute('data-kw')===kwName ? ' on' : '');
+        });
+      }
+      var btn = document.getElementById('bet-save-'+cid), info = SB.cards[cid], amt = Math.round(Number(SB.amt[cid]||0));
+      if(btn && info) btn.disabled = !(amt > 0 && info.nums.length > 0 && SB.kw && !SB.busy);
+    });
+  };
+
+  function mutateRemote(mutatorFn, attempt){
+    var c = ghCfg();
+    if(!c.token) return Promise.reject(new Error('GitHub token missing (upar TOKEN dekhein).'));
+    if(!SB.keyBytes || !SB.env) return Promise.reject(new Error('Pehle password se kholo.'));
+    var apiUrl = 'https://api.github.com/repos/'+c.owner+'/'+c.repo+'/contents/'+BETS_FILE;
+    return fetchRemoteContents().then(function(r){
+      var curEnv = r.env || SB.env;
+      return (r.env ? decryptEnv(r.env, SB.keyBytes) : Promise.resolve(JSON.parse(JSON.stringify(SB.plain)))).then(function(plain){
+        var nextPlain = mutatorFn(plain);
+        return encryptObj(nextPlain, SB.keyBytes, curEnv.salt, curEnv.iter).then(function(newEnv){
+          var body = {
+            message: 'Phone hisaab update ' + new Date().toISOString(),
+            content: b64eUtf8(JSON.stringify(newEnv) + '\n'),
+            branch: c.branch
+          };
+          if(r.sha) body.sha = r.sha;
+          return fetch(apiUrl, {
+            method: 'PUT',
+            headers: {'Authorization':'token '+c.token, 'Content-Type':'application/json', 'Accept':'application/vnd.github.v3+json'},
+            body: JSON.stringify(body)
+          }).then(function(res){
+            if((res.status===409 || res.status===422) && !attempt) return mutateRemote(mutatorFn, 1);
+            if(!res.ok) return res.text().then(function(t){ throw new Error('GitHub HTTP '+res.status); });
+            SB.env = newEnv; SB.plain = nextPlain;
+            lsSet(LS_ENV, JSON.stringify(newEnv));
+            return nextPlain;
+          });
+        });
+      });
+    });
+  }
+
+  window.spiBetSave = function(id){
+    if(SB.busy) return Promise.resolve();
+    var info = SB.cards[id]; if(!info || !info.nums.length){ showMsg(id, 'Is card par koi number nahi hai.', 'err'); return Promise.resolve(); }
+    var amt = Math.round(Number(SB.amt[id] || 0));
+    if(!(amt > 0)){ showMsg(id, 'Amount daalo.', 'err'); return Promise.resolve(); }
+    if(!SB.kw){ showMsg(id, 'Khaiwala chuno.', 'err'); return Promise.resolve(); }
+    var bet = {
+      id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      d: info.date,
+      mkt: info.sheetMkt,
+      mod: SB.model,
+      khel: 'Jodi',
+      kw: SB.kw,
+      n: info.nums.length,
+      mr: amt,
+      nums: info.nums.map(Number),
+      at: new Date().toISOString(),
+      synced: false,
+      res: null
+    };
+    SB.busy = true;
+    var btn = document.getElementById('bet-save-'+id);
+    if(btn){ btn.disabled = true; btn.textContent = 'Save ho raha hai...'; }
+    showMsg(id, '', '');
+    return mutateRemote(function(p){
+      p.bets = (p.bets || []).concat([bet]);
+      return p;
+    }).then(function(){
+      SB.busy = false; SB.amt[id] = '';
+      if(typeof window.renderAll==='function') window.renderAll();
+      if(typeof window.showAutoFetchToast==='function') window.showAutoFetchToast('Saved: '+bet.mkt+' '+bet.kw+' '+fmtRs(bet.n*bet.mr));
+      showMsg(id, 'Save ho gaya! Hisaab page mein dikh raha hai.', 'ok');
+    }).catch(function(e){
+      SB.busy = false;
+      if(typeof window.renderAll==='function') window.renderAll();
+      showMsg(id, 'Save nahi hua: ' + (e && e.message || e), 'err');
+    });
+  };
+
+  window.spiBetUndo = function(cardId, betId){
+    if(SB.busy || !betId) return Promise.resolve();
+    SB.busy = true;
+    showMsg(cardId, 'Hata raha hoon...', 'ok');
+    return mutateRemote(function(p){
+      p.bets = (p.bets || []).filter(function(b){ return !(b.id===betId && !b.synced); });
+      return p;
+    }).then(function(){
+      SB.busy = false;
+      if(typeof window.renderAll==='function') window.renderAll();
+      if(typeof window.showAutoFetchToast==='function') window.showAutoFetchToast('Daav hata diya.');
+    }).catch(function(e){
+      SB.busy = false;
+      if(typeof window.renderAll==='function') window.renderAll();
+      showMsg(cardId, 'Nahi hata: ' + (e && e.message || e), 'err');
+    });
+  };
+
+  window.spiBetHtml = function(id, col, selDate, pred){
+    if(!pred) return '';
+    var nums = cardNums(id, selDate, pred);
+    var sheetMkt = toSheetMkt(id);
+    SB.cards[id] = { date: selDate, sheetMkt: sheetMkt, nums: nums };
+    if(!SB.plain){
+      return '<div class="betbox">'
+        + '<div class="bet-hd"><span class="bet-t" style="color:'+col+'">HISAAB SAVE ('+SB.model+')</span><span class="bet-sub">'+nums.length+' num &bull; locked</span></div>'
+        + '<div class="bet-lockrow">'
+        + '<input id="bet-pw-'+id+'" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Hisaab password" onkeydown="if(event.key===String.fromCharCode(13))spiBetUnlock(\''+id+'\')">'
+        + '<button type="button" class="bet-eye" onclick="spiBetTogglePw(\''+id+'\')">&#128065;</button>'
+        + '<button type="button" class="bet-btn" onclick="spiBetUnlock(\''+id+'\')">Kholo</button>'
+        + '</div>'
+        + '<div class="bet-msg" id="bet-msg-'+id+'"></div>'
+        + '</div>';
+    }
+    var kws = (SB.plain.kw || []);
+    if(!SB.kw && kws.length) SB.kw = kws[0].name;
+    var val = SB.amt[id] !== undefined ? String(SB.amt[id]) : '';
+    var amt = Math.round(Number(val) || 0);
+    var canSave = amt > 0 && nums.length > 0 && !!SB.kw && !SB.busy;
+    var saved = (SB.plain.bets || []).filter(function(b){ return !b.deleted && b.d===selDate && b.mkt===sheetMkt && b.mod===SB.model; });
+    var totTxt = (amt > 0 && nums.length > 0) ? (nums.length+' num &times; '+fmtRs(amt)+' = <b>Kul '+fmtRs(nums.length*amt)+'</b>') : (nums.length+' number is card par');
+    var kwBtns = kws.map(function(k){
+      var n = k.name || String(k);
+      return '<button type="button" class="bet-kw'+(SB.kw===n?' on':'')+'" data-kw="'+esc(n)+'" onclick="spiBetPickKw(\''+id+'\',this.getAttribute(\'data-kw\'))">'+esc(n)+'</button>';
+    }).join('');
+    var listH = '';
+    if(saved.length){
+      listH = '<div class="bet-list">' + saved.map(function(b){
+        var tag = b.synced ? '<span class="bet-stag sy">Sheet &#10003;</span>' : '<button type="button" class="bet-undo" onclick="spiBetUndo(\''+id+'\',\''+esc(b.id)+'\')">Undo</button>';
+        return '<div class="bet-item"><div class="bet-itxt"><b>'+esc(b.kw)+'</b> &bull; '+b.n+' &times; '+fmtRs(b.mr)+' = <b>'+fmtRs(b.n*b.mr)+'</b></div>'+tag+'</div>';
+      }).join('') + '</div>';
+    }
+    return '<div class="betbox">'
+      + '<div class="bet-hd"><span class="bet-t" style="color:'+col+'">HISAAB SAVE ('+SB.model+')</span><button type="button" class="bet-lk" onclick="spiBetLock()">&#128274; Lock</button></div>'
+      + '<div class="bet-tabs">'
+      + '<div class="bet-pane"><div class="bet-plbl">1. Amount ('+RS+' / no.)</div>'
+      + '<input id="bet-amt-'+id+'" type="number" inputmode="numeric" min="1" step="1" class="bet-inp" value="'+esc(val)+'" placeholder="e.g. 300" oninput="spiBetAmtChg(\''+id+'\',this.value)">'
+      + '<div class="bet-tot" id="bet-tot-'+id+'">'+totTxt+'</div></div>'
+      + '<div class="bet-pane"><div class="bet-plbl">2. Khaiwala</div><div class="bet-kws" id="bet-kws-'+id+'">'+kwBtns+'</div></div>'
+      + '</div>'
+      + '<button type="button" class="bet-save" id="bet-save-'+id+'"'+(canSave?'':' disabled')+' onclick="spiBetSave(\''+id+'\')">Save Daav</button>'
+      + '<div class="bet-msg" id="bet-msg-'+id+'"></div>'
+      + listH
+      + '</div>';
+  };
+
+  window.addEventListener('storage', function(e){
+    if(e && (e.key===LS_KEY || e.key===LS_ENV)) loadInitial();
+  });
+  setTimeout(loadInitial, 50);
 })();
 </script>
 </body>

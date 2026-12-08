@@ -79,7 +79,7 @@ td.h.st{background:#0e1a33}
 .bet .r2{font-size:12px;color:#cbd5e1;margin-top:3px}
 .bet .r3{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5}
 .bdg{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;letter-spacing:.5px;margin-left:4px}
-.bdg.y{background:rgba(16,185,129,.18);color:#34d399}.bdg.x{background:rgba(248,113,113,.12);color:#fca5a5}.bdg.p{background:rgba(245,158,11,.15);color:#fbbf24}
+.bdg.y{background:rgba(16,185,129,.18);color:#34d399}.bdg.x{background:rgba(248,113,113,.12);color:#fca5a5}.bdg.p{background:rgba(245,158,11,.15);color:#fbbf24}.bdg.ph{background:rgba(59,130,246,.18);color:#93c5fd}
 /* chhaant (filters) */
 .flt input[type=search]{flex:1 1 auto;min-width:0;width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:16px;font-family:inherit;outline:none}
 .flt input[type=search]::placeholder{font-size:13px}
@@ -132,9 +132,9 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}
 
 <script>
 "use strict";
-var HK = { env:null, fresh:true, data:null, by:{}, P:'', tab:'saar', today:0 };
+var HK = { env:null, fresh:true, data:null, by:{}, P:'', tab:'saar', today:0, betsEnv:null, betsPlain:null, kwRates:{}, spiRes:null, pb:[] };
 var XD = {}, TF = {};                              // lagi hui chhaant (filter): XD = Daav / Poora khata, TF = sheet ki tab. Sirf is khule page ki yaad mein; taala lagte hi saaf
-var LS_KEY = 'HK_KEY_V1', LS_ENV = 'HK_ENV_V1';
+var LS_KEY = 'HK_KEY_V1', LS_ENV = 'HK_ENV_V1', LS_BENV = 'HK_BETS_ENV_V1';
 function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
 function lsDel(k){ try{ window.localStorage.removeItem(k); }catch(e){} }
@@ -159,6 +159,20 @@ function hkOpen(env, keyBytes){                    // galat chaabi ya badli hui 
     .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
 }
 function hkEnvOk(e){ return !!(e && e.ct && e.salt && e.iv && e.iter); }
+function hkFetchBetsEnv(){
+  var loc=null; try{ var c=lsGet(LS_BENV); if(c){ var e=JSON.parse(c); if(hkEnvOk(e)) loc=e; } }catch(x){}
+  return fetch('hisaab_bets.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ if(!r.ok) return loc; return r.json().then(function(env){ if(!hkEnvOk(env)) return loc; if(loc && String(loc.updated_at||'')>String(env.updated_at||'')) return loc; lsSet(LS_BENV, JSON.stringify(env)); return env; }); })
+    .catch(function(){ return loc; });
+}
+function hkFetchSpiRes(){
+  return fetch('spi_results.json?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+}
+function hkOpenBets(k){
+  if(!HK.betsEnv || !k || !HK.env || HK.betsEnv.salt!==HK.env.salt || HK.betsEnv.iter!==HK.env.iter){ HK.betsPlain=null; return Promise.resolve(null); }
+  return hkOpen(HK.betsEnv, k).then(function(p){ HK.betsPlain=p; return p; }).catch(function(){ HK.betsPlain=null; return null; });
+}
 function hkFetchEnv(){                             // pehle internet se; na mile to is phone mein rakhi (taale wali) pichhli copy
   return fetch('hisaab_data.json?t=' + Date.now(), {cache:'no-store'})
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -179,7 +193,7 @@ function hkStart(){
     HK.env=r.env; HK.fresh=r.fresh;
     var k=hkCachedKey(r.env);
     if(!k){ var had=!!(lsGet(LS_KEY)||ssGet(LS_KEY)); lockMsg(had ? 'Code badal gaya hai. Naya code daalo.' : '', !had); return; }   // purani chaabi rakhi hai par taala naya hai
-    return hkOpen(r.env, k).then(function(d){ hkShow(d); }, function(){ lsDel(LS_KEY); ssDel(LS_KEY); showLock('Code badal gaya hai. Naya code daalo.'); });
+    return hkOpen(r.env, k).then(function(d){ return Promise.all([hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(ex){ HK.betsEnv=ex[0]; HK.spiRes=ex[1]; return hkOpenBets(k).then(function(){ hkShow(d); }); }); }, function(){ lsDel(LS_KEY); ssDel(LS_KEY); showLock('Code badal gaya hai. Naya code daalo.'); });
   }).catch(function(e){ showLock('Data nahi mila. Internet dekh kar page dobara kholo. (' + (e && e.message || e) + ')'); });
 }
 function hkUnlock(){
@@ -191,21 +205,22 @@ function hkUnlock(){
     return hkOpen(HK.env, k).then(function(d){
       var o=JSON.stringify({salt:HK.env.salt, iter:HK.env.iter, key:b64e(k)});
       if($('rem').checked){ lsSet(LS_KEY, o); ssDel(LS_KEY); } else { ssSet(LS_KEY, o); lsDel(LS_KEY); }
-      $('code').value=''; hkShow(d);
+      $('code').value=''; return Promise.all([hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(ex){ HK.betsEnv=ex[0]; HK.spiRes=ex[1]; return hkOpenBets(k).then(function(){ hkShow(d); }); });
     });
   }).catch(function(){ lockMsg('Code galat hai. Dobara dekh kar daalo.'); })
     .then(function(){ $('b-go').disabled=false; });
 }
-function hkLock(){ lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; XD={}; TF={}; $('view').innerHTML=''; $('meta').innerHTML=''; showLock('Taala lag gaya. Kholne ke liye code daalo.', true); }
+function hkLock(){ lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; $('view').innerHTML=''; $('meta').innerHTML=''; showLock('Taala lag gaya. Kholne ke liye code daalo.', true); }
 function toast(t){ var o=document.querySelector('.toast'); if(o) o.remove(); var d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ if(d.parentNode) d.remove(); }, 2600); }
 function hkRefresh(){
-  var k = HK.env ? hkCachedKey(HK.env) : null, old = HK.env ? HK.env.ct : null;
-  return hkFetchEnv().then(function(r){
+  var k = HK.env ? hkCachedKey(HK.env) : null, old = HK.env ? HK.env.ct : null, oldB = HK.betsEnv ? HK.betsEnv.ct : null;
+  return Promise.all([hkFetchEnv(), hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(all){
+    var r=all[0], be=all[1], sr=all[2]; HK.betsEnv=be; if(sr) HK.spiRes=sr;
     if(!r.fresh){ toast('Internet nahi mila; purani copy dikh rahi hai'); HK.fresh=false; renderMeta(); return; }
     HK.fresh=true;
-    if(r.env.ct===old){ HK.env=r.env; renderMeta(); toast('Yahi sabse naya hai'); return; }
+    if(r.env.ct===old && (!be || be.ct===oldB)){ HK.env=r.env; renderMeta(); toast('Yahi sabse naya hai'); return; }
     if(!k || r.env.salt!==HK.env.salt){ HK.env=r.env; hkLock(); lockMsg('Code badal gaya hai. Naya code daalo.'); return; }
-    return hkOpen(r.env, k).then(function(d){ HK.env=r.env; hkShow(d); toast('Naya data aa gaya'); });
+    return hkOpen(r.env, k).then(function(d){ HK.env=r.env; return hkOpenBets(k).then(function(){ hkShow(d); toast('Naya data aa gaya'); }); });
   }).catch(function(){ toast('Naya data nahi aa paya'); });
 }
 
@@ -255,6 +270,92 @@ function qHit(hay, words){
   return true;
 }
 
+function hkBuildPhone(){
+  HK.pb=[]; HK.kwRates={};
+  var p=HK.betsPlain; if(!p || !Array.isArray(p.bets)) return;
+  (p.kw||[]).forEach(function(k){ if(k && k.name) HK.kwRates[k.name]=Number(k.comm)||0; });
+  p.bets.forEach(function(b){
+    if(!b || b.deleted || b.synced) return;
+    var t=parseDay(b.d); if(t===null) return;
+    var dl=dayLabel(t), mon=monKey(t), khel=b.khel||'Jodi';
+    var numsArr=Array.isArray(b.nums)?b.nums.map(Number):[], n=Number(b.n)||numsArr.length||0, mrNum=Number(b.mr)||0;
+    var rm = HK.spiRes ? (HK.spiRes[b.mkt] || HK.spiRes[String(b.mkt||'').split(' ')[0]]) : null;
+    var aRaw = (rm && rm[b.d]!==undefined && rm[b.d]!==null && rm[b.d]!=='') ? parseInt(rm[b.d], 10) : NaN;
+    var res=(b.res==='Haan'||b.res==='Nahi')?b.res:'', rn='';
+    if(!isNaN(aRaw)){
+      rn=p2(aRaw);
+      var hit = (khel==='Jodi') ? (numsArr.indexOf(aRaw)>=0) : (/andar/i.test(khel) ? (numsArr.indexOf(Math.floor(aRaw/10))>=0) : (numsArr.indexOf(aRaw%10)>=0));
+      res = hit ? 'Haan' : 'Nahi';
+    }
+    var ml=Math.round(n*mrNum), mj=(res==='Haan')?Math.round(mrNum*(khel==='Jodi'?90:9)):0;
+    var mc=Math.round(ml*(HK.kwRates[b.kw]||0)), mn=mj+mc-ml, mrTxt=rs(mrNum), numsTxt=numsArr.map(p2).join(' ');
+    HK.pb.push({d:dl, mkt:b.mkt, mod:b.mod, khel:khel, kw:b.kw, n:String(n), mr:mrTxt, ar:'', res:res,
+                note:'Phone se'+(rn?', aaya '+rn:''), ml:ml, al:0, mj:mj, aj:0, mc:mc, ac:0, mn:mn, an:0,
+                mon:mon, nums:numsTxt, rn:rn, t:t, hay:hayOf([dl,b.mkt,b.mod,khel,b.kw,mrTxt,numsTxt,rn,'Phone se']), i:0, phone:true});
+  });
+}
+function hkSaarClone(rows){ return (rows||[]).map(function(r){ return r.slice(); }); }
+function hkMergeSaar(){
+  var pb=HK.pb||[], H=hkSaarClone(rowsOf('Hisaab')); if(!pb.length || !H.length) return H;
+  function updSummary(rowName, ml, mj, mc, mn, hit, cnt){
+    var idx=findRow(H, function(r){ return cell(r,0)===rowName; }); if(idx<0 || idx===0) return;
+    var hdr=H[idx-1]; function addCol(lab, d){ var j=hdr.indexOf(lab); if(j>=0 && H[idx][j]!==undefined) H[idx][j]=rs(num(H[idx][j])+d); }
+    var iM=findRow(H, function(r){ return cell(r,0)==='Mera'; }), hRow=iM>0?H[iM-1]:hdr;
+    function ac(lab, d){ var j=hRow.indexOf(lab); if(j>=0 && H[idx][j]!==undefined) H[idx][j]=rs(num(H[idx][j])+d); }
+    ac('Laga', ml); ac('Jeeta', mj); ac('Commission', mc); ac('Net munafa', mn);
+    var jL=hRow.indexOf('Laga'), jN=hRow.indexOf('Net munafa'), jR=hRow.indexOf('ROI'), jH=hRow.indexOf('Hit'), jB=hRow.indexOf('Bets');
+    if(jR>=0 && jL>=0 && jN>=0) H[idx][jR]=pct(num(H[idx][jN]), num(H[idx][jL]));
+    if(jH>=0) H[idx][jH]=String(Math.round(num(H[idx][jH])+hit));
+    if(jB>=0) H[idx][jB]=String(Math.round(num(H[idx][jB])+cnt));
+  }
+  var ml=0, mj=0, mc=0, mn=0, hit=0, pCnt=0, pLaga=0;
+  pb.forEach(function(b){ ml+=b.ml; mj+=b.mj; mc+=b.mc; mn+=b.mn; if(b.res==='Haan') hit++; if(!b.res){ pCnt++; pLaga+=b.ml; } });
+  updSummary('Mera', ml, mj, mc, mn, hit, pb.length);
+  updSummary('Dono', ml, mj, mc, mn, hit, pb.length);
+  var iB=findRow(H, function(r){ return cell(r,0).indexOf('Result baaki')===0; });
+  if(iB>=0){ H[iB][1]=String(Math.round(num(H[iB][1])+pCnt)); if(H[iB].length>3) H[iB][3]=rs(num(H[iB][3])+pLaga); }
+  else if(pCnt>0){ H.push(['Result baaki (bets)', String(pCnt), 'in par laga hua:', rs(pLaga)]); }
+  function updMini(prefix, keyFn, hasComm, hasHit, prependNew){
+    var i=findRow(H, function(r){ return cell(r,0).indexOf(prefix)===0; }); if(i<0) return;
+    var hdr=H[i+1]||[], end=i+2; while(end<H.length && nonEmpty(H[end])) end++;
+    pb.forEach(function(b){
+      var kv=keyFn(b); if(!kv) return;
+      var ri=-1; for(var q=i+2;q<end;q++){ if(cell(H[q],0)===kv){ ri=q; break; } }
+      if(ri<0){
+        var nr=hdr.map(function(){ return ''; }); nr[0]=kv;
+        for(var j=1;j<hdr.length;j++) nr[j]=/ROI/i.test(hdr[j])?'':(/Hit/i.test(hdr[j])?'0':rs(0));
+        ri = prependNew ? (i+2) : end;
+        H.splice(ri, 0, nr); end++;
+      }
+      function sCol(name, delta, isCount){ var j=hdr.indexOf(name); if(j<0) return; H[ri][j]=isCount ? String(Math.round(num(H[ri][j])+delta)) : rs(num(H[ri][j])+delta); }
+      sCol('Mera laga', b.ml, false); sCol('Mera jeeta', b.mj, false); if(hasComm) sCol('Mera comm.', b.mc, false); sCol('Mera net', b.mn, false);
+      if(hasHit) sCol('Hit', b.res==='Haan'?1:0, true);
+      var jL=hdr.indexOf('Mera laga'), jN=hdr.indexOf('Mera net'), jR=hdr.indexOf('Mera ROI');
+      if(jR>=0 && jL>=0 && jN>=0) H[ri][jR]=pct(num(H[ri][jN]), num(H[ri][jL]));
+    });
+  }
+  updMini('MAHINE-WISE', function(b){ return b.mon; }, true, true, true);
+  updMini('MARKET-WISE', function(b){ return b.mkt; }, true, true, false);
+  updMini('MODEL-WISE', function(b){ return b.mod; }, true, true, false);
+  updMini('KHAIWALA-WISE', function(b){ return b.kw; }, true, true, false);
+  updMini('PICHHLE', function(b){ return b.d; }, false, false, true);
+  return H;
+}
+function hkSaarDd(){
+  var pb=(HK.pb||[]).filter(function(b){ return b.res==='Haan' || b.res==='Nahi'; });
+  var Dd=hkSaarClone(rowsOf('Dashboard')); if(!pb.length || !Dd.length) return Dd;
+  var iT=findRow(Dd, function(r){ return cell(r,0).indexOf('Total bet')===0; });
+  if(iT>=0 && Dd[iT+1]){
+    var dh=Dd[iT], dv=Dd[iT+1];
+    var ml=0,mj=0,mc=0,mn=0,hit=0; pb.forEach(function(b){ ml+=b.ml; mj+=b.mj; mc+=b.mc; mn+=b.mn; if(b.res==='Haan') hit++; });
+    function ad(lab, d, cnt){ var j=dh.indexOf(lab); if(j>=0) dv[j]=cnt?String(Math.round(num(dv[j])+d)):rs(num(dv[j])+d); }
+    ad('Total bet (laga)', ml, false); ad('Return (jeeta)', mj, false); ad('Commission', mc, false); ad('NET PROFIT', mn, false);
+    ad('Hits', hit, true); ad('Bets', pb.length, true);
+    var jL=dh.indexOf('Total bet (laga)'), jN=dh.indexOf('NET PROFIT'), jR=dh.indexOf('ROI');
+    if(jR>=0 && jL>=0 && jN>=0) dv[jR]=pct(num(dv[jN]), num(dv[jL]));
+  }
+  return Dd;
+}
 // ── Entry tab ko naam se padhna (column idhar-udhar ho jayein to bhi chale) ─────────────────────────────
 function entryModel(){
   var E=rowsOf('Entry'), hi=findRow(E, function(r){ return cell(r,0)==='Tarikh'; });
@@ -271,6 +372,7 @@ function entryModel(){
     var b={d:cell(r,ix.d), mkt:cell(r,ix.mkt), mod:cell(r,ix.mod), khel:cell(r,ix.khel)||'Jodi', kw:cell(r,ix.kw), n:cell(r,ix.n), mr:cell(r,ix.mr), ar:cell(r,ix.ar), res:cell(r,ix.res).trim(), note:cell(r,ix.note),
            ml:num(cell(r,ix.ml)), al:num(cell(r,ix.al)), mj:num(cell(r,ix.mj)), aj:num(cell(r,ix.aj)), mc:num(cell(r,ix.mc)), ac:num(cell(r,ix.ac)), mn:num(cell(r,ix.mn)), an:num(cell(r,ix.an)), mon:cell(r,ix.mon), nums:'', rn:''};
     b.t=parseDay(b.d); b.hay=hayOf([b.d,b.mkt,b.mod,b.khel,b.kw,b.mr,b.ar,b.note]); b.i=out.length; out.push(b); }
+  (HK.pb||[]).forEach(function(b){ var c=Object.assign({},b); c.i=out.length; out.push(c); });
   return out;
 }
 // ── Ledger tab (poora khata: phone se lagi saari game) ko usi shakal mein padhna ────────────────────────
@@ -286,6 +388,7 @@ function ledgerModel(){
     var b={d:cell(r,ix.d), mkt:cell(r,ix.mkt), mod:cell(r,ix.mod), khel:cell(r,ix.khel)||'Jodi', kw:cell(r,ix.kw), n:cell(r,ix.n), mr:cell(r,ix.mr), ar:'', res:(num(cell(r,ix.hit))>0?'Haan':'Nahi'), note:cell(r,ix.note),
            ml:num(cell(r,ix.ml)), al:0, mj:num(cell(r,ix.mj)), aj:0, mc:num(cell(r,ix.mc)), ac:0, mn:num(cell(r,ix.mn)), an:0, mon:cell(r,ix.mon), nums:cell(r,ix.nums).trim(), rn:cell(r,ix.rn).trim()};
     b.t=parseDay(b.d); b.hay=hayOf([b.d,b.mkt,b.mod,b.khel,b.kw,b.mr,b.nums,b.rn,b.note]); b.i=out.length; out.push(b); }
+  (HK.pb||[]).forEach(function(b){ if(b.res==='Haan'||b.res==='Nahi'){ var c=Object.assign({},b); c.i=out.length; out.push(c); } });
   return out;
 }
 function betHtml(b, o){
@@ -293,7 +396,7 @@ function betHtml(b, o){
   var mine = (o.who!=='P') && b.ml>0, amt=mine?b.mn:b.an;
   var bd = b.res==='Haan' ? '<span class="bdg y">AAYA</span>' : (b.res==='Nahi' ? '<span class="bdg x">NAHI</span>' : '<span class="bdg p">RESULT BAAKI</span>');
   var h='<div class="bet" data-i="'+b.i+'"><div class="r1"><div>'+esc(b.mkt)+' \u00B7 '+esc(b.mod)+(b.khel!=='Jodi'?' \u00B7 '+esc(b.khel):'')+'</div><div class="amt '+cls(amt)+'">'+(mine?'':esc(HK.P)+' ')+rs(amt)+'</div></div>';
-  h+='<div class="r2">'+(o.date?esc(b.d)+' \u00B7 ':'')+esc(b.kw)+' \u00B7 '+esc(b.n)+' \u00D7 '+esc(mine?b.mr:b.ar)+bd+(b.rn?' <span class="rn">aaya '+esc(b.rn)+'</span>':'')+'</div>';
+  h+='<div class="r2">'+(o.date?esc(b.d)+' \u00B7 ':'')+esc(b.kw)+' \u00B7 '+esc(b.n)+' \u00D7 '+esc(mine?b.mr:b.ar)+bd+(b.phone?'<span class="bdg ph">PHONE</span>':'')+(b.rn?' <span class="rn">aaya '+esc(b.rn)+'</span>':'')+'</div>';
   if(mine && b.al>0) h+='<div class="r3">'+esc(HK.P)+': '+esc(b.n)+' \u00D7 '+esc(b.ar)+' \u2192 net <span class="'+cls(b.an)+'">'+rs(b.an)+'</span></div>';
   if(b.nums) h+='<div class="r3 nums">'+esc(b.nums)+'</div>';
   if(b.note) h+='<div class="r3">'+esc(b.note)+'</div>';
@@ -319,7 +422,8 @@ function saarGo(el){                           // Saar ki chhoti table se: Daav 
   go('bets'); try{ window.scrollTo(0,0); }catch(e){}
 }
 function vSaar(){
-  var H=rowsOf('Hisaab'), h='', E=entryModel()||[];
+  var H=(HK.pb&&HK.pb.length)?hkMergeSaar():rowsOf('Hisaab'), h='', E=entryModel()||[];
+  if(HK.pb&&HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' naye daav phone se jude hain (Sheet sync baaki).</div>';
   var iM=findRow(H, function(r){ return cell(r,0)==='Mera'; }), iA=HK.P ? findRow(H, function(r){ return cell(r,0)===HK.P; }) : -1;
   var hdr = iM>0 ? H[iM-1] : [];
   function v(i, lab){ var j=hdr.indexOf(lab); return (i<0||j<0) ? '' : cell(H[i], j); }
@@ -338,7 +442,7 @@ function vSaar(){
   if(E.length) h+='<div class="note tip">Neeche ki table mein kisi tarikh, mahine, market, model ya khaiwale par dabao to uske daav khul jayenge.</div>';
   h+=miniBlock(H,'PICHHLE',['Mera laga','Mera jeeta','Mera net'],'day');
   // poora khata (Dashboard + Daily tab)
-  var Dd=rowsOf('Dashboard'), iT=findRow(Dd, function(r){ return cell(r,0).indexOf('Total bet')===0; });
+  var Dd=(HK.pb&&HK.pb.length)?hkSaarDd():rowsOf('Dashboard'), iT=findRow(Dd, function(r){ return cell(r,0).indexOf('Total bet')===0; });
   if(iT>=0 && Dd[iT+1]){
     var dh=Dd[iT], dv=Dd[iT+1]; function dvv(lab){ var j=dh.indexOf(lab); return j<0?'':cell(dv,j); }
     var np=dvv('NET PROFIT'), spark='', Dl=rowsOf('Daily');
@@ -716,7 +820,10 @@ function tClr(){ var n=tName(); TF[n]={q:'', open:tS(n).open, c:{}}; tDraw(); }
 // ── dhaancha ──────────────────────────────────────────────────────────────────────────────────────────
 function renderMeta(){
   var E=entryModel()||[], t='Sheet se liya: <b>'+esc(fmtWhen(HK.data && HK.data.synced_at))+'</b>';
-  if(E.length) t+=' \u2022 sheet mein aakhri daav: <b>'+esc(E[E.length-1].d)+'</b>';
+  var E0=rowsOf('Entry'), hi0=findRow(E0, function(r){ return cell(r,0)==='Tarikh'; }), lastSh='';
+  for(var ri=E0.length-1;ri>hi0;ri--){ if(cell(E0[ri],0).trim()){ lastSh=cell(E0[ri],0); break; } }
+  if(lastSh) t+=' \u2022 sheet mein aakhri daav: <b>'+esc(lastSh)+'</b>'; else if(E.length) t+=' \u2022 sheet mein aakhri daav: <b>'+esc(E[E.length-1].d)+'</b>';
+  if(HK.pb&&HK.pb.length) t+=' \u2022 <span style="color:#93c5fd">+'+HK.pb.length+' phone se</span>';
   if(!HK.fresh) t+=' \u2022 <span class="amb">internet nahi mila, pichhli copy</span>';
   $('meta').innerHTML=t;
 }
@@ -734,8 +841,9 @@ function hkShow(d){
   HK.P=''; var E0=rowsOf('Entry'), hi0=findRow(E0, function(r){ return cell(r,0)==='Tarikh'; });
   if(hi0>=0){ E0[hi0].forEach(function(t){ var m=/^(.+) \u20B9 per number$/.exec(String(t).trim()); if(m && m[1]!=='Mera' && !HK.P) HK.P=m[1]; }); }
   $('lock').hidden=true; $('app').hidden=false; $('b-ref').hidden=false; $('b-lock').hidden=false;
-  renderMeta(); go(HK.tab);
+  hkBuildPhone(); renderMeta(); go(HK.tab);
 }
+window.addEventListener('storage', function(e){ if(e && e.key===LS_BENV && HK.env && HK.data){ var k=hkCachedKey(HK.env); if(k) hkFetchBetsEnv().then(function(be){ HK.betsEnv=be; return hkOpenBets(k); }).then(function(){ if(HK.data) hkShow(HK.data); }); } });
 hkStart();
 </script>
 </body>
