@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="theme-color" content="#070913">
 <title>Hisaab Tracker</title>
 <!-- Encrypted Account Viewer & Live Phone Bet Merger (AES-256-GCM + PBKDF2-SHA256) -->
@@ -147,8 +150,9 @@ function ssSet(k,v){ try{ window.sessionStorage.setItem(k,v); }catch(e){} }
 function ssDel(k){ try{ window.sessionStorage.removeItem(k); }catch(e){} }
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function b64d(s){ var b=atob(s), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+function b64d(s){ var b=atob(String(s||'').replace(/\s+/g,'')), u=new Uint8Array(b.length); for(var i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
 function b64e(u){ var s=''; for(var i=0;i<u.length;i++) s+=String.fromCharCode(u[i]); return btoa(s); }
+function b64dUtf8(s){ return new TextDecoder().decode(b64d(s)); }
 
 // ── Encryption & Lock (AES-256-GCM; PBKDF2-SHA256) ─────────────────────────────────────────────────────
 function hkNorm(c){ return String(c||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
@@ -163,11 +167,25 @@ function hkOpen(env, keyBytes){
     .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
 }
 function hkEnvOk(e){ return !!(e && e.ct && e.salt && e.iv && e.iter); }
+function hkPickNewerEnv(list){
+  var best=null;
+  list.forEach(function(e){ if(hkEnvOk(e) && (!best || String(e.updated_at||'')>=String(best.updated_at||''))) best=e; });
+  return best;
+}
 function hkFetchBetsEnv(){
   var loc=null; try{ var c=lsGet(LS_BENV); if(c){ var e=JSON.parse(c); if(hkEnvOk(e)) loc=e; } }catch(x){}
-  return fetch('hisaab_bets.json?t=' + Date.now(), {cache:'no-store'})
-    .then(function(r){ if(!r.ok) return loc; return r.json().then(function(env){ if(!hkEnvOk(env)) return loc; if(loc && String(loc.updated_at||'')>String(env.updated_at||'')) return loc; lsSet(LS_BENV, JSON.stringify(env)); return env; }); })
-    .catch(function(){ return loc; });
+  var ts=Date.now();
+  var pApi = fetch('https://api.github.com/repos/arunk8447ak/spi-pattern-engine/contents/hisaab_bets.json?ref=main&t='+ts, {cache:'no-store'})
+    .then(function(r){ if(!r.ok) return null; return r.json().then(function(j){ var env=j&&j.content?JSON.parse(b64dUtf8(j.content)):null; return hkEnvOk(env)?env:null; }); })
+    .catch(function(){ return null; });
+  var pRel = fetch('hisaab_bets.json?t='+ts, {cache:'no-store'})
+    .then(function(r){ if(!r.ok) return null; return r.json().then(function(e){ return hkEnvOk(e)?e:null; }); })
+    .catch(function(){ return null; });
+  return Promise.all([pApi, pRel]).then(function(res){
+    var best = hkPickNewerEnv([loc, res[0], res[1]]);
+    if(best) lsSet(LS_BENV, JSON.stringify(best));
+    return best;
+  });
 }
 function hkFetchSpiRes(){
   return fetch('spi_results.json?t=' + Date.now(), {cache:'no-store'})
@@ -992,12 +1010,30 @@ function hkShow(d){
   $('lock').hidden=true; $('app').hidden=false; $('b-ref').hidden=false; $('b-lock').hidden=false;
   hkBuildPhone(); renderMeta(); go(HK.tab);
 }
+var _lastSilent=0;
+function hkSilentSync(){
+  var now=Date.now(); if(now-_lastSilent<4000 || !HK.env || !HK.data) return;
+  _lastSilent=now;
+  var k=hkCachedKey(HK.env); if(!k) return;
+  var oldB = HK.betsEnv ? HK.betsEnv.ct : null, oldD = HK.env.ct;
+  Promise.all([hkFetchEnv().catch(function(){return null;}), hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(all){
+    var r=all[0], be=all[1], sr=all[2], changed=false;
+    if(sr && JSON.stringify(sr)!==JSON.stringify(HK.spiRes)){ HK.spiRes=sr; changed=true; }
+    if(be && be.ct!==oldB){ HK.betsEnv=be; changed=true; }
+    if(r && r.fresh && r.env.ct!==oldD && r.env.salt===HK.env.salt){
+      return hkOpen(r.env, k).then(function(d){ HK.env=r.env; return hkOpenBets(k).then(function(){ hkShow(d); }); });
+    }
+    if(changed && HK.data){ return hkOpenBets(k).then(function(){ if(HK.data) hkShow(HK.data); }); }
+  }).catch(function(){});
+}
 window.addEventListener('storage', function(e){
   if(e && e.key===LS_BENV && HK.env && HK.data){
     var k=hkCachedKey(HK.env);
     if(k) hkFetchBetsEnv().then(function(be){ HK.betsEnv=be; return hkOpenBets(k); }).then(function(){ if(HK.data) hkShow(HK.data); });
   }
 });
+window.addEventListener('focus', hkSilentSync);
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) hkSilentSync(); });
 hkStart();
 </script>
 </body>
