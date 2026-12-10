@@ -1,201 +1,251 @@
 {
- "version": "7.5",
- "updated": "2026-11-28",
- "payout": 90,
- "commission_pct": 5,
- "note": "V7.3 plan. skip_ranks = V7 slate ke kaunse rank nahi khelne (1 = MAIN). Stake = Rs per jodi. haruf type bahar = aakhri ank, andar = pehla ank. 'overrides' = tay tarikhon ke liye alag plan (tool aur bot dono aaj ki tarikh dekh kar chunte hain); baaki dino ke liye 'markets'. copy_amounts=false: copy/Telegram message mein sirf numbers (rupaye nahi). count = kitne rank khelne (default 8; Desawar 10 = rank 9-10 bhi). calendar = din/mahine/cool-down ke stake multipliers. date_rule = aaj ki tarikh wala number (aur uska palti) plan ke numbers se hata do. cold_rule = thanda number (jo 'days' din se kisi market mein nahi aaya) plan ke numbers se hata do. haruf_rule = haruf ka ank kis niyam se (prev2 = us market ke do draw pehle wala ank). V7.5 (28 Nov 2026): Shree Ganesh joda (alag chhota model). Market ke andar 'from' = is tarikh se plan mein (usse pehle ke din hisaab mein nahi), 'note' = card par dikhne wali line. Gali ka bahar haruf plan se hataya (2023-26 mein 11.1% = barabar; 2026 mein 9.5%).",
- "markets": {
-  "Gali": {
-   "play": true,
-   "skip_ranks": [
-    1
-   ],
-   "stake": 125,
-   "haruf": null,
-   "count": 8
-  },
-  "Desawar": {
-   "play": true,
-   "skip_ranks": [],
-   "stake": 75,
-   "haruf": {
-    "type": "andar",
-    "stake": 150
-   },
-   "count": 10
-  },
-  "Ghaziabad": {
-   "play": true,
-   "skip_ranks": [],
-   "stake": 40,
-   "haruf": null
-  },
-  "Faridabad": {
-   "play": false,
-   "skip_ranks": [],
-   "stake": 0,
-   "haruf": null
-  },
-  "Shree Ganesh": {
-   "play": true,
-   "skip_ranks": [],
-   "stake": 40,
-   "haruf": {
-    "type": "andar",
-    "stake": 80
-   },
-   "count": 8,
-   "from": "2026-11-28",
-   "note": "Shree Ganesh: chhota edge. 2020-26 mein 8 number par 10.1% din hit (barabar 8.9%), Rs100 par Rs110-114. Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi."
-  }
- },
- "backup_ladder": [
-  {
-   "below": 150000,
-   "scale": 0.67
-  },
-  {
-   "below": 250000,
-   "scale": 1.0
-  },
-  {
-   "below": 400000,
-   "scale": 1.33
-  }
- ],
- "stop_below": 80000,
- "heavy_experiment": true,
- "overrides": [
-  {
-   "label": "NOVEMBER HIGH-STAKE PLAN (1-30 Nov)",
-   "from": "2026-11-01",
-   "to": "2026-11-30",
-   "markets": {
+  "version": "7.6",
+  "updated": "2026-12-10",
+  "payout": 90,
+  "commission_pct": 5,
+  "note": "V7.6 plan (10 Dec 2026). Gali wahi (rank 2-8, tarikh, thanda 14d). Desawar (10 Dec se): + cold(21d) + kal ke number ka palti (~8 jodi). Shree Ganesh (10 Dec se): + score<=0 bharti drop + cold(21d) (~5.3 jodi). Faridabad (10 Dec se ON, test stake): tarikh + aaj ka Desawar bahar + cold(7d) (~4.6 jodi). Ghaziabad: band (ROI0 +0.6%, koi number-cut kaam nahi karta).",
+  "markets": {
     "Gali": {
-     "play": true,
-     "skip_ranks": [
-      1
-     ],
-     "stake": 750,
-     "haruf": null,
-     "count": 8
+      "play": true,
+      "skip_ranks": [
+        1
+      ],
+      "stake": 125,
+      "haruf": null,
+      "count": 8
     },
     "Desawar": {
-     "play": true,
-     "skip_ranks": [],
-     "stake": 500,
-     "haruf": {
-      "type": "andar",
-      "stake": 400
-     },
-     "count": 8
+      "play": true,
+      "skip_ranks": [],
+      "stake": 75,
+      "haruf": {
+        "type": "andar",
+        "stake": 150
+      },
+      "count": 10,
+      "note": "10 Dec 2026 (V7.6) se: tarikh + kal ka palti + cold(21d) lagu (~8 jodi; 2015-26 ROI0 +28% / ROI5 +35%). Thanda/garam din aur Jul/Nov/Jan, Apr/Oct niyam pehle jaise."
     },
     "Ghaziabad": {
-     "play": false,
-     "skip_ranks": [],
-     "stake": 0,
-     "haruf": null
+      "play": false,
+      "skip_ranks": [],
+      "stake": 0,
+      "haruf": null,
+      "note": "10 Dec 2026 (V7.6): V7 Ghaziabad (2015-26 sirf +0.6% ROI0, koi cold/number-cut kaam nahi karta) plan mein band."
     },
     "Faridabad": {
-     "play": false,
-     "skip_ranks": [],
-     "stake": 0,
-     "haruf": null
+      "play": true,
+      "skip_ranks": [],
+      "stake": 40,
+      "haruf": null,
+      "count": 8,
+      "from": "2026-12-10",
+      "note": "Faridabad (10 Dec 2026 se ON): tarikh + aaj ka Desawar bahar ank + cold(7d) (~4.6 jodi). 2015-26 ROI0 +19.8% / ROI5 +26.1% (2023-26 +15.0% ROI0); chhote barabar stake par test."
     },
     "Shree Ganesh": {
-     "play": true,
-     "skip_ranks": [],
-     "stake": 200,
-     "haruf": {
-      "type": "andar",
-      "stake": 200
-     },
-     "count": 8,
-     "from": "2026-11-28",
-     "note": "Shree Ganesh: chhota edge. 2020-26 mein 8 number par 10.1% din hit (barabar 8.9%), Rs100 par Rs110-114. Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi."
+      "play": true,
+      "skip_ranks": [],
+      "stake": 40,
+      "haruf": {
+        "type": "andar",
+        "stake": 80
+      },
+      "count": 8,
+      "from": "2026-11-28",
+      "note": "10 Dec 2026 (V7.6) se: score<=0 bharti drop + cold(21d) (~5.3 jodi; 2020-26 ROI0 +24.4% / ROI5 +30.9%). Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi."
     }
-   },
-   "rules": "Backup Rs3 lakh alag. Mahine ka ghaata Rs1.5 lakh par stake Rs400; Rs2 lakh par normal plan. 1 Dec se apne aap normal plan. Desawar base Rs500 x Nov 1.5 = Rs750 (thanda din Rs375, garam din cap par Rs750). Gali Rs750 base: Sun/Fri Rs1,125, Tue/Wed Rs375, thanda Rs375, garam Rs1,125. Desawar 10 number 1 Dec se."
-  }
- ],
- "copy_amounts": false,
- "calendar": {
-  "note": "Stake multipliers (sirf jodi par; haruf flat). mult = weekday x month x cool-down, phir cap. Cool-down trigger = Desawar ka result us din ki V7 top-8 list mein tha (hamara hit): us raat Gali aur agli subah Desawar same_day_mult; agar us raat Gali (plan numbers) bhi hit -> agli subah Desawar SKIP. rebound_after_days game-day baad Gali/Desawar rebound_mult. Walk-forward 2015-2026: Gali +35.5% -> +42.7% ROI, Desawar +32% -> +38%.",
-  "cap": [
-   0.5,
-   1.5
+  },
+  "backup_ladder": [
+    {
+      "below": 150000,
+      "scale": 0.67
+    },
+    {
+      "below": 250000,
+      "scale": 1.0
+    },
+    {
+      "below": 400000,
+      "scale": 1.33
+    }
   ],
-  "round_to": 5,
-  "weekday_mult": {
-   "Gali": {
-    "Sun": 1.5,
-    "Fri": 1.5,
-    "Tue": 0.5,
-    "Wed": 0.5
-   }
+  "stop_below": 80000,
+  "heavy_experiment": true,
+  "overrides": [
+    {
+      "label": "NOVEMBER HIGH-STAKE PLAN (1-30 Nov)",
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "markets": {
+        "Gali": {
+          "play": true,
+          "skip_ranks": [
+            1
+          ],
+          "stake": 750,
+          "haruf": null,
+          "count": 8
+        },
+        "Desawar": {
+          "play": true,
+          "skip_ranks": [],
+          "stake": 500,
+          "haruf": {
+            "type": "andar",
+            "stake": 400
+          },
+          "count": 8
+        },
+        "Ghaziabad": {
+          "play": false,
+          "skip_ranks": [],
+          "stake": 0,
+          "haruf": null
+        },
+        "Faridabad": {
+          "play": false,
+          "skip_ranks": [],
+          "stake": 0,
+          "haruf": null
+        },
+        "Shree Ganesh": {
+          "play": true,
+          "skip_ranks": [],
+          "stake": 200,
+          "haruf": {
+            "type": "andar",
+            "stake": 200
+          },
+          "count": 8,
+          "from": "2026-11-28",
+          "note": "Shree Ganesh: chhota edge. 2020-26 mein 8 number par 10.1% din hit (barabar 8.9%), Rs100 par Rs110-114. Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi."
+        }
+      },
+      "rules": "Backup Rs3 lakh alag. Mahine ka ghaata Rs1.5 lakh par stake Rs400; Rs2 lakh par normal plan. 1 Dec se apne aap normal plan. Desawar base Rs500 x Nov 1.5 = Rs750 (thanda din Rs375, garam din cap par Rs750). Gali Rs750 base: Sun/Fri Rs1,125, Tue/Wed Rs375, thanda Rs375, garam Rs1,125. Desawar 10 number 1 Dec se."
+    }
+  ],
+  "copy_amounts": false,
+  "calendar": {
+    "note": "Stake multipliers (sirf jodi par; haruf flat). mult = weekday x month x cool-down, phir cap. Cool-down trigger = Desawar ka result us din ki V7 top-8 list mein tha (hamara hit): us raat Gali aur agli subah Desawar same_day_mult; agar us raat Gali (plan numbers) bhi hit -> agli subah Desawar SKIP. rebound_after_days game-day baad Gali/Desawar rebound_mult. Walk-forward 2015-2026: Gali +35.5% -> +42.7% ROI, Desawar +32% -> +38%.",
+    "cap": [
+      0.5,
+      1.5
+    ],
+    "round_to": 5,
+    "weekday_mult": {
+      "Gali": {
+        "Sun": 1.5,
+        "Fri": 1.5,
+        "Tue": 0.5,
+        "Wed": 0.5
+      }
+    },
+    "month_mult": {
+      "Desawar": {
+        "Jul": 1.5,
+        "Nov": 1.5,
+        "Jan": 1.5,
+        "Apr": 0.5,
+        "Oct": 0.5
+      }
+    },
+    "cooldown": {
+      "trigger": "Desawar result in that day's V7 top-8",
+      "same_day_mult": 0.5,
+      "rebound_after_days": 2,
+      "rebound_mult": 1.5,
+      "double_payout_skip_desawar": true
+    }
   },
-  "month_mult": {
-   "Desawar": {
-    "Jul": 1.5,
-    "Nov": 1.5,
-    "Jan": 1.5,
-    "Apr": 0.5,
-    "Oct": 0.5
-   }
+  "date_rule": {
+    "note": "Operator aaj ki tarikh wala number (jaise 22 tarikh ko 22) aur uska palti kam kholta hai: sab 6 market mein 0.50% / 0.66% (tukka 1%), 2013-2026. Plan ke numbers mein aisa number ho to hata do; uski jagah naya number nahi. Desawar ke liye tarikh = jis subah result aata hai. 'from' se pehle ke dino par lagu nahi (purana hisaab waisa hi rahe).",
+    "from": "2026-11-22",
+    "markets": {
+      "Gali": [
+        "day",
+        "palti"
+      ],
+      "Desawar": [
+        "day",
+        "palti"
+      ],
+      "Faridabad": [
+        "day",
+        "palti"
+      ],
+      "Ghaziabad": [
+        "day"
+      ],
+      "Shree Ganesh": [
+        "day",
+        "palti"
+      ]
+    },
+    "extra": {
+      "from": "2026-12-10",
+      "markets": {
+        "Desawar": [
+          "own_palti"
+        ],
+        "Faridabad": [
+          "own_palti"
+        ]
+      }
+    }
   },
-  "cooldown": {
-   "trigger": "Desawar result in that day's V7 top-8",
-   "same_day_mult": 0.5,
-   "rebound_after_days": 2,
-   "rebound_mult": 1.5,
-   "double_payout_skip_desawar": true
+  "cold_rule": {
+    "note": "Thanda number (V7.6): Gali 14d (24 Nov se), Desawar 21d (10 Dec se), Shree Ganesh 21d (10 Dec se), Faridabad 7d (10 Dec se). Jo number pichhle 'days' din mein (aur aaj ab tak) 6 mein se kisi market mein nahi aaya, use hata do.",
+    "from": "2026-11-24",
+    "days": 14,
+    "markets": [
+      "Gali"
+    ],
+    "by_market": {
+      "Gali": {
+        "from": "2026-11-24",
+        "days": 14
+      },
+      "Desawar": {
+        "from": "2026-12-10",
+        "days": 21
+      },
+      "Shree Ganesh": {
+        "from": "2026-12-10",
+        "days": 21
+      },
+      "Faridabad": {
+        "from": "2026-12-10",
+        "days": 7
+      }
+    }
+  },
+  "haruf_rule": {
+    "note": "prev2 = haruf ka ank us market ke do draw pehle ('parson wale') result se, jab pichhle draw ka wahi ank us se alag ho. Desawar andar 2015-2026: 12.7% (487/3,835; barabar 11.1%), dono daur mein same (12.7% / 12.6%); V7 ka ank 11.8%; jab dono alag hon to parson wala 12.2%, V7 wala 10.8%. Kal wala andar dobara sirf 8.7% aata hai. Jab kal aur parson ka ank ek hi ho to V7 ka ank; agar V7 ka ank bhi wahi ho to us din haruf nahi. Result adhura ho to V7 ka ank. 'from' se pehle ke dino par lagu nahi. Shree Ganesh andar (28 Nov 2026 se): parson wala ank 2017-2026 mein 13.0% (422/3,256); 2023-26 mein 12.1%.",
+    "from": "2026-11-24",
+    "markets": {
+      "Desawar": {
+        "type": "andar",
+        "pick": "prev2"
+      },
+      "Shree Ganesh": {
+        "type": "andar",
+        "pick": "prev2"
+      }
+    }
+  },
+  "ds_digit_rule": {
+    "note": "Faridabad (10 Dec 2026 se): aaj subah ke Desawar ka bahar (aakhri) ank wale number hata do (11/12 saal behtar, kate numbers 0.69%/n).",
+    "from": "2026-12-10",
+    "markets": {
+      "Faridabad": [
+        "bahar"
+      ]
+    }
+  },
+  "filler_rule": {
+    "note": "Shree Ganesh (10 Dec 2026 se): model ke jin numbers ka score <= 0 hai ('bharti' numbers) unhe list se hata do.",
+    "from": "2026-12-10",
+    "markets": [
+      "Shree Ganesh"
+    ]
   }
- },
- "date_rule": {
-  "note": "Operator aaj ki tarikh wala number (jaise 22 tarikh ko 22) aur uska palti kam kholta hai: sab 6 market mein 0.50% / 0.66% (tukka 1%), 2013-2026. Plan ke numbers mein aisa number ho to hata do; uski jagah naya number nahi. Desawar ke liye tarikh = jis subah result aata hai. 'from' se pehle ke dino par lagu nahi (purana hisaab waisa hi rahe).",
-  "from": "2026-11-22",
-  "markets": {
-   "Gali": [
-    "day",
-    "palti"
-   ],
-   "Desawar": [
-    "day",
-    "palti"
-   ],
-   "Faridabad": [
-    "day",
-    "palti"
-   ],
-   "Ghaziabad": [
-    "day"
-   ],
-   "Shree Ganesh": [
-    "day",
-    "palti"
-   ]
-  }
- },
- "cold_rule": {
-  "note": "Thanda number: plan ka jo number pichhle 'days' din mein (aur aaj ab tak) chhe mein se kisi bhi market mein nahi aaya, use hata do; uski jagah naya number nahi. 'Due' wali soch ka ulta. Walk-forward 2015-2026 (Gali rank 2-8, tarikh niyam ke upar): aise number 1.06% aaye (80/7,542; tukka 1%, barabar 1.11%), baaki list-number 1.61%. ROI 2015-22 +36.7% -> +51.8%, 2023-26 +21.9% -> +31.0% (12/12 saal behtar); roz ~7 ki jagah ~5 number, hit wale din 9.3% -> 7.7%. Desawar par fayda nahi, isliye sirf Gali. 'from' se pehle ke dino par lagu nahi.",
-  "from": "2026-11-24",
-  "days": 14,
-  "markets": [
-   "Gali"
-  ]
- },
- "haruf_rule": {
-  "note": "prev2 = haruf ka ank us market ke do draw pehle ('parson wale') result se, jab pichhle draw ka wahi ank us se alag ho. Desawar andar 2015-2026: 12.7% (487/3,835; barabar 11.1%), dono daur mein same (12.7% / 12.6%); V7 ka ank 11.8%; jab dono alag hon to parson wala 12.2%, V7 wala 10.8%. Kal wala andar dobara sirf 8.7% aata hai. Jab kal aur parson ka ank ek hi ho to V7 ka ank; agar V7 ka ank bhi wahi ho to us din haruf nahi. Result adhura ho to V7 ka ank. 'from' se pehle ke dino par lagu nahi. Shree Ganesh andar (28 Nov 2026 se): parson wala ank 2017-2026 mein 13.0% (422/3,256); 2023-26 mein 12.1%.",
-  "from": "2026-11-24",
-  "markets": {
-   "Desawar": {
-    "type": "andar",
-    "pick": "prev2"
-   },
-   "Shree Ganesh": {
-    "type": "andar",
-    "pick": "prev2"
-   }
-  }
- }
 }

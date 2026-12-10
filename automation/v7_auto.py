@@ -308,9 +308,15 @@ def plan_text(plan):
     return ", ".join(parts) + (f" [{plan['label']}]" if plan.get("label") else "")
 
 
-def mplan(plan, T):
+def mplan(plan, T, rd=None):
     p = (plan.get("markets") or {}).get(T)
-    return p if p and p.get("play", True) and p.get("stake", 0) > 0 else None
+    if not (p and p.get("play", True) and p.get("stake", 0) > 0):
+        return None
+    if rd is not None:
+        rs = rd.isoformat()
+        if (p.get("from") and rs < p["from"]) or (p.get("to") and rs > p["to"]):
+            return None
+    return p
 
 
 def plan_count(p):
@@ -322,11 +328,18 @@ def plan_count(p):
 
 
 def date_drop(plan, T, rd, eng=None):
-    """Numbers removed by the date rule (plan['date_rule']): the result date's day, its palti, and (kind 'own_palti') the palti of the market's previous result."""
+    """Numbers removed by the date rule (plan['date_rule']): day, palti, and own_palti (with optional extra.from)."""
     dr = (plan or {}).get("date_rule") or {}
     if not dr or rd is None or (dr.get("from") and rd.isoformat() < dr["from"]):
         return []
-    kinds = (dr.get("markets") or {}).get(T) or []
+    kinds = list((dr.get("markets") or {}).get(T) or [])
+    ex = dr.get("extra") or {}
+    if ex and not (ex.get("from") and rd.isoformat() < ex["from"]):
+        for rk in (ex.get("markets") or {}).get(T) or []:
+            if rk not in kinds:
+                kinds.append(rk)
+    if not kinds:
+        return []
     out = []
     if "day" in kinds:
         out.append(rd.day)
@@ -336,7 +349,7 @@ def date_drop(plan, T, rd, eng=None):
             out.append(pl)
     if "own_palti" in kinds and eng is not None:
         pv = None
-        for k in (1, 2, 3):
+        for k in (1, 2, 3, 4):
             pv = eng.get(T, rd - datetime.timedelta(days=k))
             if pv is not None:
                 break
@@ -347,21 +360,60 @@ def date_drop(plan, T, rd, eng=None):
     return out
 
 
-def cold_seen(plan, T, rd, eng):
-    """Thanda niyam (plan['cold_rule']): numbers seen in any source market in the last `days` calendar days, or earlier on the result date itself.
-    None = rule not active for this market/date.  A plan number that is NOT in this set is 'thanda' and is removed."""
+def ds_digit_drop(plan, T, rd, eng=None):
+    """Numbers dropped by matching same-day Desawar digit (plan['ds_digit_rule'])."""
+    dr = (plan or {}).get("ds_digit_rule") or {}
+    if not dr or rd is None or eng is None or (dr.get("from") and rd.isoformat() < dr["from"]):
+        return set()
+    kinds = (dr.get("markets") or {}).get(T) or []
+    if not kinds:
+        return set()
+    ds = eng.get("Desawar", rd)
+    if ds is None:
+        return set()
+    drop = set()
+    if "bahar" in kinds:
+        drop.update(n for n in range(100) if n % 10 == ds % 10)
+    if "andar" in kinds:
+        drop.update(n for n in range(100) if n // 10 == ds // 10)
+    return drop
+
+
+def cold_cfg(plan, T, rd):
+    """Effective cold config (days, sources) for market T on rd (supports V7.6 per-market by_market)."""
     cr = (plan or {}).get("cold_rule") or {}
-    if not cr or rd is None or eng is None or (cr.get("from") and rd.isoformat() < cr["from"]) or T not in (cr.get("markets") or []):
+    if not cr or rd is None:
+        return None
+    bm = (cr.get("by_market") or {}).get(T)
+    if bm:
+        if bm.get("from") and rd.isoformat() < bm["from"]:
+            return None
+        try:
+            w = int(bm.get("days") or 0)
+        except (TypeError, ValueError):
+            return None
+        if w < 1:
+            return None
+        return min(60, w), (bm.get("sources") or cr.get("sources") or DAY_ORDER)
+    if (cr.get("from") and rd.isoformat() < cr["from"]) or T not in (cr.get("markets") or []):
         return None
     try:
         w = int(cr.get("days") or 0)
     except (TypeError, ValueError):
         return None
-    if w < 1:
+    return (min(60, w), (cr.get("sources") or DAY_ORDER)) if w >= 1 else None
+
+
+def cold_seen(plan, T, rd, eng):
+    """Thanda niyam (plan['cold_rule']): numbers seen in any source market in last `days` calendar days, or earlier today."""
+    if eng is None:
         return None
-    src = cr.get("sources") or DAY_ORDER
+    cfg = cold_cfg(plan, T, rd)
+    if not cfg:
+        return None
+    w, src = cfg
     seen = set()
-    for k in range(1, min(60, w) + 1):
+    for k in range(1, w + 1):
         for m in src:
             v = eng.get_any(m, rd - datetime.timedelta(days=k))
             if v is not None:
@@ -377,15 +429,16 @@ def cold_seen(plan, T, rd, eng):
 
 def plan_nums(p, slate12, plan=None, T=None, rd=None, eng=None):
     skip = set(p.get("skip_ranks") or [])
-    drop = set(date_drop(plan, T, rd, eng)) if plan is not None and T else set()
+    dd = set(date_drop(plan, T, rd, eng)) if plan is not None and T else set()
+    dsd = ds_digit_drop(plan, T, rd, eng) if plan is not None and T else set()
     seen = cold_seen(plan, T, rd, eng) if plan is not None and T else None
-    return [n for i, n in enumerate(slate12[:plan_count(p)]) if (i + 1) not in skip and n not in drop and (seen is None or n in seen)]
+    return [n for i, n in enumerate(slate12[:plan_count(p)]) if (i + 1) not in skip and n not in dd and n not in dsd and (seen is None or n in seen)]
 
 
 def plan_dropped(p, slate12, plan, T, rd, eng):
-    """-> (numbers removed by the date rule, numbers removed as thanda), in list order."""
+    """-> (numbers removed by date/ds_digit rule, numbers removed as thanda), in list order."""
     raw = plan_nums(p, slate12)
-    dd = date_drop(plan, T, rd, eng)
+    dd = set(date_drop(plan, T, rd, eng)) | ds_digit_drop(plan, T, rd, eng)
     keep = plan_nums(p, slate12, plan, T, rd, eng)
     return [n for n in raw if n in dd], [n for n in raw if n not in dd and n not in keep]
 
@@ -423,7 +476,7 @@ def stake_mult(eng, plan, T, rd):
         if hit8(eng, "Desawar", tD) is True:
             mult *= sm; why.append(f"thanda din (Desawar {fmt_day(tD)} hit tha) {sm}x")
             if T == "Desawar" and cd.get("double_payout_skip_desawar"):
-                pg = mplan(plan, "Gali"); vg = eng.get("Gali", tD)
+                pg = mplan(plan, "Gali", tD); vg = eng.get("Gali", tD)
                 if pg and vg is not None and not V.closed("Gali", tD) and vg in plan_nums(pg, eng.slate12("Gali", tD)[0], plan, "Gali", tD, eng):
                     skip = True; why.append("double payout (Gali bhi hit) - SKIP")
         if hit8(eng, "Desawar", tD - datetime.timedelta(days=rb)) is True:
@@ -435,7 +488,7 @@ def stake_mult(eng, plan, T, rd):
 
 def eff_stake(eng, plan, T, rd):
     """Rupees per jodi today (0 = skip)."""
-    p = mplan(plan, T)
+    p = mplan(plan, T, rd)
     if not p:
         return 0
     mult, why, skip = stake_mult(eng, plan, T, rd)
@@ -604,7 +657,7 @@ def forward_text(T, td, p, slate12, units, tens, amounts=True, st=None, skip_why
 
 def day_pnl(eng, plan, T, rd):
     """(played?, jodi hit?, haruf hit or None, rupees incl. commission) for one market-day under the plan."""
-    p = mplan(plan, T)
+    p = mplan(plan, T, rd)
     v = eng.get(T, rd)
     if not p or v is None:
         return False, False, None, 0
@@ -692,7 +745,7 @@ def morning_report(eng, plan, td, played, state):
 def plan_messages(now, eng, plan, state, mismatch, conflicts, web_ok, mode):
     """Decide what to send. Returns list of (state_keys or None, [messages])."""
     today = now.date()
-    played = [T for T in ["Ghaziabad", "Gali", "Desawar", "Faridabad"] if mplan(plan, T)]
+    played = [T for T in ["Ghaziabad", "Gali", "Desawar", "Faridabad"] if mplan(plan, T, today)]
     sent = state.setdefault("sent", {})
     out = []
 
@@ -713,7 +766,7 @@ def plan_messages(now, eng, plan, state, mismatch, conflicts, web_ok, mode):
 
     # B. slates
     for T in played:
-        p = mplan(plan, T)
+        p = mplan(plan, T, today)
         for td in ([today, today + D1] if T == "Desawar" else [today]):
             if V.closed(T, td) or eng.get(T, td) is not None:
                 continue
@@ -760,7 +813,8 @@ def plan_messages(now, eng, plan, state, mismatch, conflicts, web_ok, mode):
             if dropped:
                 info.append("📅 " + " ".join(f"{n:02d}" for n in dropped) + " list se hataya (tarikh / kal ke number ka palti - operator ise kam kholta hai)")
             if thanda:
-                info.append("❄ " + " ".join(f"{n:02d}" for n in thanda) + f" thanda ({(plan.get('cold_rule') or {}).get('days', 14)} din se kisi market mein nahi aaya) - list se hataya")
+                cw = (cold_cfg(plan, T, td) or (14,))[0]
+                info.append("❄ " + " ".join(f"{n:02d}" for n in thanda) + f" thanda ({cw} din se kisi market mein nahi aaya) - list se hataya")
             h = haruf_pick(plan, T, td, eng, p, units, tens)
             if h and h["digit"] is not None:
                 info.append(f"Haruf: <b>{h['label']} {h['digit']}</b> ₹{h['stake']}" + (f" ({h['why']})" if h["why"] else ""))
@@ -918,7 +972,7 @@ def main(mode="normal"):
     today = now.date()
     plan = resolve_plan(load_plan(), today)
     log(f"V7 auto | mode={mode} | {now:%Y-%m-%d %H:%M} IST | plan v{plan.get('version')} {plan.get('label') or ''} markets=" +
-        ",".join(T for T in MARKETS if mplan(plan, T)))
+        ",".join(T for T in MARKETS if mplan(plan, T, today)))
 
     a, b = fetch_web(today)
     web, conflicts = combine(a, b, now)
