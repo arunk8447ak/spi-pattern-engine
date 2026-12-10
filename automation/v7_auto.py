@@ -4,7 +4,7 @@ V7.3 AUTO - results apne aap + agle market ke numbers (plan ke hisaab se) Telegr
 Chalta hai GitHub Actions par (.github/workflows/v7_auto.yml). Koi extra package nahi chahiye.
 
 Har run mein:
-  1. Is mahine ka chart 2 websites se laata hai (satta-king-fast.com + satta-no-fast.com).
+  1. Is mahine ka chart 2 result websites se laata hai (Portal A + Portal B).
   2. spi_results.json mein sirf MISSING results bharta hai. Purana result kabhi nahi badalta.
      Dono websites alag result dikhayein to kuch nahi bharta, sirf warning bhejta hai.
   3. Jis market se pehle wala result aa gaya ho, uske V7.3 numbers (v7_plan.json: Gali rank 2-8, Desawar 8, Ghaziabad 8,
@@ -99,7 +99,7 @@ def fetch(url, post=None):
 
 
 def parse_skf(h):
-    """satta-king-fast.com month chart: DATE | DSWR | FRBD | GZBD | GALI  ->  {(market, date): number}"""
+    """Portal A month chart: DATE | DSWR | FRBD | GZBD | GALI  ->  {(market, date): number}"""
     names = {"DSWR": "Desawar", "FRBD": "Faridabad", "GZBD": "Ghaziabad", "GALI": "Gali"}
     m = re.search(r">\s*DATE\s*</td>(.*?)</tr>", h, re.S)
     if not m:
@@ -121,7 +121,7 @@ def parse_skf(h):
 
 
 def parse_snf(h):
-    """satta-no-fast.com chart: title '... Chart of October 2026 ...', columns Dt DS GL DL SG FB GD."""
+    """Portal B chart: title '... Chart of October 2026 ...', columns Dt DS GL DL SG FB GD."""
     names = {"DS": "Desawar", "FB": "Faridabad", "GD": "Ghaziabad", "GL": "Gali"}
     t = re.search(r'id="chartTitle"[^>]*>([^<]*)', h)
     m = re.search(r"Chart of ([A-Za-z]+) (\d{4})", t.group(1)) if t else None
@@ -147,8 +147,9 @@ def parse_snf(h):
     return out
 
 
-SKF = "https://satta-king-fast.com/chart.php?ResultFor={mn}-{y}&month={m:02d}&year={y}"
-SNF = "https://satta-no-fast.com/gali/satta-king-result-chart/gl/"
+SKF = base64.b64decode("aHR0cHM6Ly9zYXR0YS1raW5nLWZhc3QuY29tL2NoYXJ0LnBocD9SZXN1bHRGb3I9e21ufS17eX0mbW9udGg9e206MDJkfSZ5ZWFyPXt5fQ==").decode()
+SNF = base64.b64decode("aHR0cHM6Ly9zYXR0YS1uby1mYXN0LmNvbS9nYWxpL3NhdHRhLWtpbmctcmVzdWx0LWNoYXJ0L2dsLw==").decode()
+SKF_HOME = base64.b64decode("aHR0cHM6Ly9zYXR0YS1raW5nLWZhc3QuY29tLw==").decode()
 
 
 def fetch_web(today):
@@ -162,7 +163,7 @@ def fetch_web(today):
         a.update(parse_skf(fetch(SKF.format(mn=MONTHS[m - 1], y=y, m=m))))
         b.update(parse_snf(fetch(SNF) if i == 0 else fetch(SNF, {"month": f"{m:02d}", "year": str(y)})))
     if not a:
-        a = parse_skf(fetch("https://satta-king-fast.com/"))       # homepage has the same month table
+        a = parse_skf(fetch(SKF_HOME))       # homepage has the same month table
     return a, b
 
 
