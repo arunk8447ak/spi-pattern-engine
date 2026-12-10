@@ -107,7 +107,13 @@ td.lk{color:#93c5fd;cursor:pointer;text-decoration:underline;text-decoration-col
 .tip{margin:0 2px 6px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:9px 14px;font-size:12.5px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .foot{font-size:11px;color:#64748b;text-align:center;margin-top:22px;line-height:1.6}
-svg.sp{width:100%;height:64px;display:block;margin-top:8px}
+svg.sp{width:100%;height:64px;display:block;margin-top:8px}.dsep{border-left:2px solid #334155!important}
+.ds-mhdr{text-align:center!important}
+.tw td.ds-day{text-align:center;font-weight:700;color:#cbd5e1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.tw td.ds-mkt{font-weight:700;color:#93c5fd;vertical-align:middle;background:#0b1222}
+.tw tr.ds-brk td{border-top:2px solid #334155}
+#mat-sumtbl td.h{white-space:normal;line-height:1.25;max-width:115px}
+#mat-sumtbl td{padding:6px 7px}
 </style>
 </head>
 <body>
@@ -235,7 +241,7 @@ function hkUnlock(){
     .then(function(){ $('b-go').disabled=false; });
 }
 function hkLock(){
-  lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; MX={src:'bets',yr:'all',mon:'__cur__',from:'',to:'',met:'both'};
+  lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; MX={src:'bets',yr:'all',mon:'__cur__',from:'',to:'',met:'both'}; MAT={src:'bets',yr:'all',mon:'__cur__',met:'both'};
   $('view').innerHTML=''; $('meta').innerHTML=''; showLock('Locked. Enter password to unlock.', true);
 }
 function toast(t){ var o=document.querySelector('.toast'); if(o) o.remove(); var d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ if(d.parentNode) d.remove(); }, 2600); }
@@ -535,6 +541,189 @@ function mxSection(){
   h+='<tr class="mxtot"><td class="st lk" onclick="mxGoCell(\'__ALL__\',\'__ALL__\')">TOTAL</td>'+cellHtml(grand, '__ALL__', '__ALL__')
     +mods.map(function(mod){ return cellHtml(colT[mod], '__ALL__', mod); }).join('')+'</tr></table></div>';
   h+='<div class="note tip">Tap any cell or market row to inspect those exact bets. Updates automatically when you save bets from V3, V5, or V7.</div>';
+  return h;
+}
+
+// ── Daily Sheet tab (matches user spreadsheet template: Days 1-31 x Markets x V7/V5/V3 + Summary) ─────
+var MAT = { src:'bets', yr:'all', mon:'__cur__', met:'both' };
+function matSlot(m){
+  var l=String(m||'').trim().toLowerCase(); if(!l) return -1;
+  var c0=l.charCodeAt(0), c1=l.charCodeAt(1);
+  if(c0===100 && c1===101) return (l.indexOf(' ')<0 && l.length>=6) ? 0 : 1;   // 0: len>=6 no space, 1: 5-char or two-word
+  if(c0===115) return 2;
+  if(c0===102) return 3;
+  if(c0===103 && c1===104) return 4;
+  if(c0===103 && c1===97) return 5;
+  return -1;
+}
+function matLabels(D){
+  var out=['','','','','',''];
+  function scan(arr){
+    (arr||[]).forEach(function(m){
+      var sl=matSlot(m); if(sl<0) return;
+      var s=String(m||'').trim();
+      if(!out[sl] || (sl===1 && s.length<out[sl].length)) out[sl]=s;
+    });
+  }
+  var S=rowsOf('Settings');
+  scan(S.slice(3,12).map(function(r){ return cell(r,0); }));
+  scan((D||[]).map(function(b){ return b.mkt; }));
+  return out;
+}
+function matMktVal(D, sl){
+  for(var i=0;i<(D||[]).length;i++){ if(matSlot(D[i].mkt)===sl) return D[i].mkt; }
+  return '';
+}
+function matSet(k, v){
+  MAT[k]=v;
+  if(k==='yr'){ if(MAT.mon!=='all' && MAT.mon!=='__cur__' && v!=='all' && MAT.mon.slice(0,4)!==v) MAT.mon='all'; }
+  if(k==='mon'){ if(v!=='all' && MAT.yr!=='all' && v.slice(0,4)!==MAT.yr) MAT.yr=v.slice(0,4); }
+  if(HK.tab==='mat') $('view').innerHTML=vMat();
+}
+function matGo(day, sl, mod){
+  var k = MAT.src==='led' ? 'led' : 'bets';
+  var D=xSrc(k)||[], months=uniq(D.map(bMon)).sort().reverse(), mon=matResolveMon(months);
+  var x=xS(k), f=xDefault();
+  if(day>0 && mon!=='all'){ f.from=mon+'-'+p2(day); f.to=f.from; }
+  else if(mon!=='all'){ f.mon=mon; f.yr=mon.slice(0,4); }
+  else if(MAT.yr!=='all'){ f.yr=MAT.yr; }
+  var mv=matMktVal(D, sl); if(mv) f.mkt=mv;
+  if(mod) f.mod=mod;
+  x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
+  go(k); try{ window.scrollTo(0,0); }catch(e){}
+}
+function matResolveMon(months){
+  if(!months.length) return 'all';
+  if(MAT.mon==='__cur__'){
+    var cm=monKey(todayNo());
+    return months.indexOf(cm)>=0 ? cm : months[0];
+  }
+  return (MAT.mon==='all' || months.indexOf(MAT.mon)>=0) ? MAT.mon : 'all';
+}
+function vMat(){
+  var k = MAT.src==='led' ? 'led' : 'bets', D=xSrc(k)||[];
+  var allMonths=uniq(D.map(bMon)).sort().reverse();
+  var years=uniq(allMonths.map(function(m){ return m.slice(0,4); })).sort().reverse();
+  var monList=(MAT.yr!=='all') ? allMonths.filter(function(m){ return m.slice(0,4)===MAT.yr; }) : allMonths;
+  var curMon=matResolveMon(monList), yrShown=(MAT.yr!=='all') ? MAT.yr : (curMon!=='all' ? curMon.slice(0,4) : 'all');
+
+  var filt=D.filter(function(b){
+    if(MAT.src!=='led' && !(b.ml>0)) return false;
+    if(curMon!=='all') return bMon(b)===curMon;
+    if(MAT.yr!=='all') return bMon(b).slice(0,4)===MAT.yr;
+    return true;
+  });
+
+  var labs=matLabels(D), modsTop=['V7','V5','V3'], modsBot=['V3','V5','V7'];
+  var cells={}, colT={}, mSum={}, grand={b:0,h:0,l:0,j:0,c:0,n:0,pend:0,days:Object.create(null)};
+  var other={b:0,h:0,l:0,j:0,c:0,n:0,pend:0,days:Object.create(null)};
+  function mkB(){ return {b:0,h:0,l:0,j:0,c:0,n:0,pend:0,days:Object.create(null)}; }
+
+  filt.forEach(function(b){
+    var sl=matSlot(b.mkt), md=b.mod, hit=(b.res==='Haan'||b.mj>0)?1:0, pnd=(b.res!=='Haan'&&b.res!=='Nahi')?1:0;
+    var iso=(b.t!==null)?isoOf(b.t):b.d, day=(b.t!==null)?dayParts(b.t).d:0;
+    if(sl<0 || modsTop.indexOf(md)<0){
+      other.b++; other.h+=hit; other.pend+=pnd; other.l+=b.ml; other.j+=b.mj; other.c+=b.mc; other.n+=b.mn;
+      if(iso) other.days[iso]=1;
+      return;
+    }
+    var sk=sl+'|'+md;
+    if(!mSum[sk]) mSum[sk]=mkB();
+    if(!colT[sk]) colT[sk]=mkB();
+    [mSum[sk], colT[sk], grand].forEach(function(o){
+      o.b++; o.h+=hit; o.pend+=pnd; o.l+=b.ml; o.j+=b.mj; o.c+=b.mc; o.n+=b.mn;
+      if(iso) o.days[iso]=1;
+    });
+    if(day>=1 && day<=31){
+      var dk=day+'|'+sl+'|'+md;
+      if(!cells[dk]) cells[dk]=mkB();
+      cells[dk].b++; cells[dk].h+=hit; cells[dk].pend+=pnd; cells[dk].l+=b.ml; cells[dk].j+=b.mj; cells[dk].c+=b.mc; cells[dk].n+=b.mn;
+    }
+  });
+
+  var pLab = curMon!=='all' ? monLabel(curMon) : (MAT.yr!=='all' ? 'Year '+MAT.yr : 'All Time');
+  var h='<div class="ttl2">Daily Sheet (Day 1&ndash;31 &times; Market &times; Model)</div>'
+    +'<div class="para">Matches your sheet format: Days 1&ndash;31 by market &amp; model, plus the day-count / profit summary below. Updates automatically from your phone bets &amp; Sheet.</div>';
+  if(HK.pb && HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' live phone bet(s) merged automatically.</div>';
+
+  h+='<div class="flt">'
+    +'<select id="mat-yr" onchange="matSet(\'yr\',this.value)"><option value="all">Year: All</option>'+years.map(function(y){ return '<option value="'+y+'"'+(yrShown===y?' selected':'')+'>Year: '+y+'</option>'; }).join('')+'</select>'
+    +'<select id="mat-mon" onchange="matSet(\'mon\',this.value)"><option value="all"'+(curMon==='all'?' selected':'')+'>Month: All</option>'+monList.map(function(m){ return '<option value="'+m+'"'+(curMon===m?' selected':'')+'>'+monLabel(m)+'</option>'; }).join('')+'</select>'
+    +'<select id="mat-met" onchange="matSet(\'met\',this.value)"><option value="both"'+(MAT.met==='both'?' selected':'')+'>Show: Profit/Loss &amp; Bet</option><option value="net"'+(MAT.met==='net'?' selected':'')+'>Show: Profit/Loss only</option><option value="bet"'+(MAT.met==='bet'?' selected':'')+'>Show: Bet only</option></select>'
+    +'<select id="mat-src" onchange="matSet(\'src\',this.value)"><option value="bets"'+(MAT.src==='bets'?' selected':'')+'>Source: My Bets</option><option value="led"'+(MAT.src==='led'?' selected':'')+'>Source: All Ledger</option></select>'
+    +'</div>';
+
+  var gAllL=grand.l+other.l, gAllN=grand.n+other.n, gAllJ=grand.j+other.j, gAllC=grand.c+other.c, gAllB=grand.b+other.b, gAllH=grand.h+other.h;
+  h+='<div class="sum" id="mat-sum"><b>'+esc(pLab)+'</b> (V7/V5/V3) &bull; <b>'+grand.b+'</b> bets &bull; <b>'+grand.h+'</b> hits &bull; Bet <b>'+rs(grand.l)+'</b> &bull; Return+Comm <b>'+rs(grand.j+grand.c)+'</b> &bull; Profit/Loss <b class="'+cls(grand.n)+'">'+rs(grand.n)+'</b>'
+    +(other.b>0 ? '<br><span style="color:var(--muted)">+ Other (Tip / Apni / Haruf): '+other.b+' bets, Bet '+rs(other.l)+', Profit/Loss <b class="'+cls(other.n)+'">'+rs(other.n)+'</b> &rarr; Period Total Net <b class="'+cls(gAllN)+'">'+rs(gAllN)+'</b> ('+gAllH+'/'+gAllB+')</span>' : '')
+    +'</div>';
+
+  function dayCell(c, day, sl, md){
+    var clsSep = md==='V7' ? ' dsep' : '';
+    if(!c || !c.b) return '<td class="mxzero'+clsSep+'">&mdash;</td>';
+    var top, bot='', pTag=(c.pend && c.pend===c.b);
+    if(MAT.met==='bet'){
+      top='<div class="mxv">'+rs(c.l)+'</div>';
+      bot='<div class="mxs">'+(c.h?'<span class="pos">'+c.h+' hit</span>':(pTag?'<span class="amb">pend</span>':c.b+'b'))+'</div>';
+    } else if(MAT.met==='net'){
+      top=pTag ? '<div class="mxv amb">PEND</div>' : '<div class="mxv '+cls(c.n)+'">'+rs(c.n)+'</div>';
+    } else {
+      top=pTag ? '<div class="mxv amb">PEND</div>' : '<div class="mxv '+cls(c.n)+'">'+rs(c.n)+'</div>';
+      bot='<div class="mxs">'+rs(c.l)+(c.h?' &bull; '+c.h+' hit':'')+'</div>';
+    }
+    return '<td class="mxcell'+clsSep+'" onclick="matGo('+day+','+sl+',\''+md+'\')">'+top+bot+'</td>';
+  }
+
+  // Table 1: Days 1-31 x 6 markets x (V7, V5, V3)
+  h+='<div class="sec">DAILY GRID (1&ndash;31)</div><div class="tw" id="mat-grid"><table>'
+    +'<tr><td class="h st" rowspan="2" style="text-align:center">Date</td>'
+    +[0,1,2,3,4,5].map(function(sl){ return '<td class="h ds-mhdr dsep" colspan="3">'+esc(labs[sl]||('M'+(sl+1)))+'</td>'; }).join('')+'</tr>'
+    +'<tr>'+[0,1,2,3,4,5].map(function(){ return modsTop.map(function(md){ return '<td class="h'+(md==='V7'?' dsep':'')+'" style="text-align:right">'+md+'</td>'; }).join(''); }).join('')+'</tr>';
+
+  for(var d=1;d<=31;d++){
+    h+='<tr><td class="st ds-day">'+d+'</td>';
+    for(var sl=0;sl<6;sl++){
+      for(var mi=0;mi<modsTop.length;mi++){
+        var md=modsTop[mi];
+        h+=dayCell(cells[d+'|'+sl+'|'+md], d, sl, md);
+      }
+    }
+    h+='</tr>';
+  }
+  h+='<tr class="mxtot"><td class="st ds-day">TOTAL</td>';
+  for(var sl2=0;sl2<6;sl2++){
+    for(var m2=0;m2<modsTop.length;m2++){
+      var md2=modsTop[m2];
+      h+=dayCell(colT[sl2+'|'+md2], 0, sl2, md2);
+    }
+  }
+  h+='</tr></table></div>';
+
+  // Table 2: Summary per Market x (V3, V5, V7) — exact column labels from user's sheet
+  h+='<div class="sec">MARKET &times; MODEL SUMMARY</div><div class="tw" id="mat-sumtbl"><table>'
+    +'<tr><td class="h st">Market</td><td class="h">Model</td><td class="h" style="text-align:right">Bet lagate hue kitne din hue</td><td class="h" style="text-align:right">Total Bet Amount</td><td class="h" style="text-align:right">Total Profit Amount</td><td class="h" style="text-align:right">Profit/Loss</td></tr>';
+
+  for(var sl3=0;sl3<6;sl3++){
+    var mName=labs[sl3]||('M'+(sl3+1));
+    for(var m3=0;m3<modsBot.length;m3++){
+      var md3=modsBot[m3], o=mSum[sl3+'|'+md3]||mkB();
+      var dCnt=Object.keys(o.days).length, profAmt=o.j+o.c;
+      var trCls=(m3===0)?' class="ds-brk"':'';
+      h+='<tr'+trCls+'>';
+      if(m3===0) h+='<td class="st ds-mkt" rowspan="3">'+esc(mName)+'</td>';
+      h+='<td class="lk" onclick="matGo(0,'+sl3+',\''+md3+'\')">'+md3+'</td>';
+      h+='<td class="n">'+(dCnt ? String(dCnt) : '<span class="mxzero">0</span>')+'</td>';
+      h+='<td class="n">'+(o.b ? rs(o.l) : '<span class="mxzero">&mdash;</span>')+'</td>';
+      h+='<td class="n">'+(o.b ? ('<div>'+rs(profAmt)+'</div>'+(o.c>0?'<div class="mxs">won '+rs(o.j)+' + '+rs(o.c)+' comm</div>':'')) : '<span class="mxzero">&mdash;</span>')+'</td>';
+      h+='<td class="n '+(o.b?cls(o.n):'')+'" style="font-weight:700">'+(o.b ? rs(o.n) : '<span class="mxzero">&mdash;</span>')+'</td>';
+      h+='</tr>';
+    }
+  }
+  var totDays=Object.keys(grand.days).length;
+  h+='<tr class="mxtot"><td class="st" colspan="2">TOTAL (V3+V5+V7)</td><td class="n">'+totDays+'</td><td class="n">'+rs(grand.l)+'</td>'
+    +'<td class="n"><div>'+rs(grand.j+grand.c)+'</div>'+(grand.c>0?'<div class="mxs">won '+rs(grand.j)+' + '+rs(grand.c)+' comm</div>':'')+'</td>'
+    +'<td class="n '+cls(grand.n)+'">'+rs(grand.n)+'</td></tr></table></div>';
+  h+='<div class="note tip">Tap any non-empty day cell or summary row to inspect those exact bets. &ldquo;Total Profit Amount&rdquo; = Return + Commission (so Total Profit Amount &minus; Total Bet Amount = Profit/Loss).</div>';
   return h;
 }
 
@@ -994,13 +1183,13 @@ function renderMeta(){
   if(!HK.fresh) t+=' &bull; <span class="amb">offline, saved copy</span>';
   $('meta').innerHTML=t;
 }
-function tabList(){ var L=[['saar','Summary'],['bets','My Bets']]; if(ledgerModel()) L.push(['led','All Ledger']); (HK.data.tabs||[]).forEach(function(t){ L.push(['t:'+t.name, t.name]); }); return L; }
+function tabList(){ var L=[['saar','Summary'],['mat','Daily Sheet'],['bets','My Bets']]; if(ledgerModel()) L.push(['led','All Ledger']); (HK.data.tabs||[]).forEach(function(t){ L.push(['t:'+t.name, t.name]); }); return L; }
 function renderTabs(){ $('tabs').innerHTML=tabList().map(function(t){ return '<button class="tab'+(HK.tab===t[0]?' on':'')+'" data-k="'+esc(t[0])+'" onclick="go(this.getAttribute(\'data-k\'))">'+esc(t[1])+'</button>'; }).join(''); }
 function go(k){
   if(!HK.data) return;
   if(!tabList().some(function(t){ return t[0]===k; })) k='saar';
   HK.tab=k; renderTabs();
-  $('view').innerHTML = (k==='saar') ? vSaar() : ((k==='bets' || k==='led') ? vX(k) : vTable(k.slice(2)));
+  $('view').innerHTML = (k==='saar') ? vSaar() : (k==='mat' ? vMat() : ((k==='bets' || k==='led') ? vX(k) : vTable(k.slice(2))));
   var on=document.querySelector('.tab.on'); if(on && on.scrollIntoView){ try{ on.scrollIntoView({block:'nearest', inline:'center'}); }catch(e){} }
 }
 function hkShow(d){
