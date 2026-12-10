@@ -1,4 +1,4 @@
-# V7.3 Auto – numbers apne aap Telegram par
+# Kairos Auto – numbers apne aap Telegram par
 
 ## Ye kya karta hai
 - **Result apne aap:** har shaam/raat result website se khud uthata hai aur `spi_results.json` mein bharta hai. Isliye dono laptop ke tool mein bhi dikh jaata hai.
@@ -21,7 +21,7 @@ Wahi steps yahan bhi:
    - Button kaam na kare to: [automation/workflow.yml](workflow.yml) kholo, poora text copy karo. Phir repo mein **Add file → Create new file**, naam `.github/workflows/v7_auto.yml` rakho, text paste karo aur commit karo.
    - (Ye step aapko khud karna padta hai, kyunki GitHub timer wali file sirf aap bana sakte ho.)
 2. Telegram mein **@BotFather** kholo aur `/newbot` bhejo.
-   - Koi bhi naam do, jaise `SPI V7`.
+   - Koi bhi naam do, jaise `Kairos V7`.
    - Phir username do jo `bot` par khatam ho, jaise `spi_v7_arun_bot`.
    - BotFather ek **token** dega (jaise `123456789:ABC...`). Ise copy kar lo.
    - Apne naye bot ko kholo aur **Start** dabao. Ye zaroori hai, warna bot aapko message nahi bhej sakta.

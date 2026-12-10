@@ -4,7 +4,7 @@
 <!-- V2 page, 28 Nov 2026: History + Hub ab sirf asli ginti dikhate hain (V7 jaisa layout). Prediction formula (BEST_LOGIC / ypePred) wahi hai jo 16 Sep 2026 se tha. -->
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>SPI - YouTube Companion V2 ENGINE</title>
+<title>Kairos &bull; V2 Engine</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -448,7 +448,7 @@ table.ht tr:hover td{background:rgba(255,255,255,.04)}
 </head>
 <body>
 <nav class="nav">
-  <div class="brand">SPI<em> &bull; V2 ENGINE</em> <span style="margin-left:8px;background:rgba(255,255,255,0.08);border:1px solid #10d070;color:#10d070;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;letter-spacing:1px;">V2 ENGINE</span></div>
+  <div class="brand">KAIROS<em> &bull; V2 ENGINE</em> <span style="margin-left:8px;background:rgba(255,255,255,0.08);border:1px solid #10d070;color:#10d070;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;letter-spacing:1px;">V2 ENGINE</span></div>
   <div class="nl">
     <button class="nb on" id="nl-p" onclick="showPage('p')">&#127919; Predictions</button>
     <button class="nb" id="nl-d" onclick="showPage('d')">&#128203; 210-Day History</button>
@@ -2567,7 +2567,7 @@ async function githubPush() {
 
     var content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
     var body = {
-      message: 'SPI results update ' + new Date().toISOString(),
+      message: 'Kairos results update ' + new Date().toISOString(),
       content: content,
       branch: s.branch || 'main'
     };

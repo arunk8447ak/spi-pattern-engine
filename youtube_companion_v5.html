@@ -5,7 +5,7 @@
 <!-- V5 page, 28 Nov 2026: 210-Day History + Hub ab wahi list ginte hain jo draw se pehle Predictions tab par thi. Prediction ka formula / SAGE niyam nahi badle. -->
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>SPI - YouTube Companion V5 SAGE ADAPTIVE</title>
+<title>Kairos &bull; V5 Sage Adaptive</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -521,7 +521,7 @@ table.ht tr:hover td{background:rgba(255,255,255,.04)}
 </head>
 <body>
 <nav class="nav">
-  <div class="brand">SPI<em> &bull; V5 SAGE ADAPTIVE</em> <span style="margin-left:8px;background:rgba(255,255,255,0.08);border:1px solid #fbbf24;color:#fbbf24;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;letter-spacing:1px;">V5 SAGE ADAPTIVE</span></div>
+  <div class="brand">KAIROS<em> &bull; V5 SAGE ADAPTIVE</em> <span style="margin-left:8px;background:rgba(255,255,255,0.08);border:1px solid #fbbf24;color:#fbbf24;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:900;letter-spacing:1px;">V5 SAGE ADAPTIVE</span></div>
   <div class="nl">
     <button class="nb on" id="nl-p" onclick="showPage('p')">&#127919; Predictions</button>
     <button class="nb" id="nl-d" onclick="showPage('d')">&#128203; 210-Day History</button>
@@ -3939,7 +3939,7 @@ async function githubPush() {
 
     var content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
     var body = {
-      message: 'SPI results update ' + new Date().toISOString(),
+      message: 'Kairos results update ' + new Date().toISOString(),
       content: content,
       branch: s.branch || 'main'
     };
@@ -4287,7 +4287,7 @@ window.SPI_BET_MODEL="V5";
       SB.busy = false; SB.amt[id] = '';
       if(typeof window.renderAll==='function') window.renderAll();
       if(typeof window.showAutoFetchToast==='function') window.showAutoFetchToast('Saved: '+bet.mkt+' '+bet.kw+' '+fmtRs(bet.n*bet.mr));
-      showMsg(id, 'Saved! Visible in Hisaab Tracker.', 'ok');
+      showMsg(id, 'Saved! Visible in Kairos Ledger.', 'ok');
     }).catch(function(e){
       SB.busy = false;
       if(typeof window.renderAll==='function') window.renderAll();
