@@ -2221,6 +2221,32 @@ function spiCopyFallback(t){ var ta=document.createElement('textarea'); ta.value
 function spiCopy(btn){ var t=decodeURIComponent(btn.getAttribute('data-txt')); var o=btn.textContent; function done(){ btn.textContent='Copied!'; setTimeout(function(){ btn.textContent=o; },1800); } if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,function(){ spiCopyFallback(t); done(); }); } else { spiCopyFallback(t); done(); } }
 function spiCopyBtn(mkt,d,nums,label){ if(!nums||!nums.length) return ''; return '<button onclick="spiCopy(this)" data-txt="'+encodeURIComponent(spiCopyText(mkt,d,nums))+'" style="margin-top:8px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.4);color:#00d4ff;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">'+(label||'Copy numbers')+'</button>'; }
 
+var KRS_SHORT={"Desawar": "DS", "Delhi": "DL", "Shree Ganesh": "SG", "Faridabad": "FB", "Ghaziabad": "GZ", "Gali": "GL"};
+var KRS_BASIS={"Desawar": {"t": "DL, GZ (prev)", "w": []}, "Delhi": {"t": "DS (today), GL (prev)", "w": ["Desawar"]}, "Shree Ganesh": {"t": "DS (today), FB (prev) + DL (SAGE)", "w": ["Desawar", "Delhi"]}, "Faridabad": {"t": "DL, SG (today) + DS (Top Pick)", "w": ["Desawar", "Delhi", "Shree Ganesh"]}, "Ghaziabad": {"t": "DS (today), GL (prev) + SG, FB (SAGE)", "w": ["Desawar", "Shree Ganesh", "Faridabad"]}, "Gali": {"t": "DS, DL (today) + FB, GZ (SAGE)", "w": ["Desawar", "Delhi", "Faridabad", "Ghaziabad"]}};
+function krsBasisBar(id,d){
+  var c=KRS_BASIS[id]; if(!c) return '';
+  var st='';
+  if(c.w && c.w.length){
+    var miss=c.w.filter(function(m){
+      if(typeof isMarketClosed==='function' && isMarketClosed(m,d)) return false;
+      var v=(typeof ACT!=='undefined' && ACT[m])?ACT[m][d]:undefined;
+      return v===undefined||v===null||v==='';
+    });
+    if(miss.length){
+      var ml=miss.map(function(m){ return KRS_SHORT[m]||m; }).join(', ');
+      st='<span style="font-weight:700;color:#fbbf24">&#9203; Wait: '+ml+'</span>';
+    } else {
+      st='<span style="font-weight:700;color:#22c55e">&#10003; Ready</span>';
+    }
+  } else if(c.noteOnly) {
+    st='<span style="color:#64748b">&mdash;</span>';
+  } else {
+    st='<span style="font-weight:700;color:#22c55e">&#10003; No Wait</span>';
+  }
+  return '<div style="padding:5px 12px;background:rgba(255,255,255,0.025);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;line-height:1.35">'
+    +'<span style="color:var(--mut)"><b style="color:#93c5fd">Basis:</b> <span style="color:#e2e8f0">'+c.t+'</span></span>'+st+'</div>';
+}
+
 function renderCard(m){
   var id=m.id, col=m.col, r=hexRgb(col);
   var el=document.getElementById('card-'+id);
@@ -2278,7 +2304,7 @@ function renderCard(m){
         +'<div class="pb-val" style="color:'+col+'">'+fmtFull(selDate)+'</div></div>'
         +'<div style="font-size:9px;font-weight:600;color:rgba('+r+',.55)">YPE</div>'
       +'</div>'
-      +'<div class="ctabs">'
+      +krsBasisBar(id,selDate)+'<div class="ctabs">'
         +'<button class="ctab'+(tab==='predict'?' on':'')+'" style="color:'+(tab==='predict'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="predict" onclick="setTab(this.dataset.id,this.dataset.tab)">Predict</button>'
         +'<button class="ctab'+(tab==='history'?' on':'')+'" style="color:'+(tab==='history'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="history" onclick="setTab(this.dataset.id,this.dataset.tab)">History</button>'
       +'</div>'
@@ -2442,7 +2468,7 @@ function renderCard(m){
       +'<div class="pb-val" style="color:'+col+'">'+fmtFull(selDate)+'</div></div>'
       +'<div style="font-size:9px;font-weight:600;color:rgba('+r+',.55)">YPE</div>'
     +'</div>'
-    +'<div class="ctabs">'
+    +krsBasisBar(id,selDate)+'<div class="ctabs">'
       +'<button class="ctab'+(tab==='predict'?' on':'')+'" style="color:'+(tab==='predict'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="predict" onclick="setTab(this.dataset.id,this.dataset.tab)">Predict</button>'
       +'<button class="ctab'+(tab==='history'?' on':'')+'" style="color:'+(tab==='history'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="history" onclick="setTab(this.dataset.id,this.dataset.tab)">History</button>'
     +'</div>'

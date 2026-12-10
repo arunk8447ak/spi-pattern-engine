@@ -1133,7 +1133,20 @@ function v7PlanBox(mkt,d,pred,col){ var p=v7PlanFor(mkt,d); var html=''; var mis
   var nums=v7PlanNums(mkt,pred,d)||[]; var dropped=v7PlanDropped(mkt,pred,d); var dropTxt=v7DropHtml(mkt,d,dropped,false,pred); var cm=v7ColdMissing(mkt,d).filter(function(m){ return !miss.some(function(x){ return x[0]===m&&x[1]===d; }); }); if(cm.length) dropTxt+='<div style="font-size:10px;color:#fbbf24;margin-top:4px">&#9888; Aaj ka '+cm.join(', ')+' result nahi daala. Daal do to thanda niyam poora chalega.</div>'; var hpk=v7HarufPick(mkt,d,pred); var hd=(hpk&&hpk.digit!==null)?hpk.digit:null; var hLab=(p.haruf&&p.haruf.type==='andar')?'Andar':'Bahar'; var harufWhy=(hpk&&hpk.why)?'<div style="font-size:10px;color:#c4b5fd;margin-top:4px">&#9432; '+hLab+' haruf: '+hpk.why+'</div>':''; var txt=v7KhaiwalaText(mkt,d,pred); var sk=p.skip_ranks||[]; var mu=v7Mult(mkt,d), st=v7Stake(mkt,d); var tot=nums.length*st+((hd!==null&&st>0)?p.haruf.stake:0);
   var lab=(v7PlanActive()&&v7PlanActive().label)?' &bull; <span style="color:#fbbf24">'+v7PlanActive().label+'</span>':'';
   if(mu.skip){ html+='<div class="box" style="margin-top:8px;border-color:rgba(239,68,68,.55)"><div class="boxt" style="color:#ef4444">&#9940; AAJ SKIP (V7.6 plan)'+lab+'</div><div style="font-size:11px;color:#fca5a5;margin:4px 0 2px">'+mu.why.join(' &bull; ')+'</div><div style="font-size:10px;color:var(--mut)">Aaj '+mkt+' mein kuch mat lagao (12 saal ke data mein aise din 1/29 hit). Numbers sirf record ke liye: '+nums.map(p2).join(' ')+'</div></div>'; return html; }
-  var whyTxt=mu.why.length?'<div style="font-size:10px;color:#fbbf24;margin-top:4px">&#9889; '+mu.why.join(' &bull; ')+' &rarr; '+v7Rs(p.stake)+' &times; '+mu.mult+' = <b>'+v7Rs(st)+'</b> per jodi</div>':'';
+  var cdCal=(v7Cal()&&v7Cal().cooldown)||null;
+  var tDCal=(mkt==='Gali')?d:addD(d,-1);
+  var nxtGaram=(cdCal&&(mkt==='Gali'||mkt==='Desawar')&&mu.mult===1&&v7Hit8('Desawar',addD(tDCal,-1))===true)?' <span style="color:#fbbf24">(Kal 1.5x Garam din hoga)</span>':'';
+  var isCalMkt=(mkt==='Gali'||mkt==='Desawar');
+  var whyTxt='';
+  if(mu.mult>1){
+    whyTxt='<div style="font-size:10.5px;color:#fbbf24;margin-top:5px;padding:4px 7px;border-radius:6px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35)">&#9889; <b>GARAM / HIGH ('+mu.mult+'x):</b> '+mu.why.join(' &bull; ')+' &rarr; '+v7Rs(p.stake)+' &times; '+mu.mult+' = <b>'+v7Rs(st)+'</b> per jodi</div>';
+  } else if(mu.mult<1){
+    whyTxt='<div style="font-size:10.5px;color:#93c5fd;margin-top:5px;padding:4px 7px;border-radius:6px;background:rgba(59,130,246,.10);border:1px solid rgba(59,130,246,.35)">&#10052; <b>THANDA / LOW ('+mu.mult+'x):</b> '+mu.why.join(' &bull; ')+' &rarr; '+v7Rs(p.stake)+' &times; '+mu.mult+' = <b>'+v7Rs(st)+'</b> per jodi</div>';
+  } else if(isCalMkt){
+    whyTxt='<div style="font-size:10px;color:#86efac;margin-top:5px;padding:4px 7px;border-radius:6px;background:rgba(34,197,94,.07);border:1px solid rgba(34,197,94,.25)">&#10003; <b>Normal din (1x):</b> '+(mu.why.length?mu.why.join(' &bull; '):'aaj garam (1.5x) / thanda (0.5x) trigger nahi')+' &rarr; base <b>'+v7Rs(st)+'</b> per jodi'+nxtGaram+'</div>';
+  } else {
+    whyTxt='<div style="font-size:10px;color:var(--mut);margin-top:4px">&#10003; Flat stake (1x) &rarr; <b>'+v7Rs(st)+'</b> per jodi</div>';
+  }
   html+='<div class="box" style="margin-top:8px;border-color:rgba(34,197,94,.35)"><div class="boxt" style="color:#22c55e">&#10003; AAJ KA PLAN (V7.6)'+lab+' <span style="color:var(--mut);font-weight:400">&bull; '+nums.length+' jodi &times; '+v7Rs(st)+'</span></div>'
     +'<div style="font-family:\'JetBrains Mono\',monospace;font-size:17px;letter-spacing:2px;color:#e6edf3;margin:4px 0 6px;word-spacing:6px">'+(nums.length?nums.map(p2).join(' '):'<span style="font-size:11px;letter-spacing:0;color:#fca5a5">aaj jodi nahi (list ke sab number hat gaye)</span>')+'</div>'+whyTxt+dropTxt
     +'<div style="font-size:10px;color:var(--mut);margin-top:4px">Jodi '+v7Rs(nums.length*st)+(hd!==null?' &nbsp;&bull;&nbsp; '+(p.haruf.type==='andar'?'ANDAR (pehla ank) ':'BAHAR (aakhri ank) ')+'<b style="color:#e6edf3;font-size:12px">'+hd+'</b> '+v7Rs(p.haruf.stake):'')+' &nbsp;&bull;&nbsp; kul <b style="color:#e6edf3">'+v7Rs(tot)+'</b></div>'
@@ -1320,6 +1333,32 @@ function spiCopyFallback(t){ var ta=document.createElement('textarea'); ta.value
 function spiCopy(btn){ var t=decodeURIComponent(btn.getAttribute('data-txt')); var o=btn.textContent; function done(){ btn.textContent='Copied!'; setTimeout(function(){ btn.textContent=o; },1800); } if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(done,function(){ spiCopyFallback(t); done(); }); } else { spiCopyFallback(t); done(); } }
 function spiCopyBtn(mkt,d,nums,label){ if(!nums||!nums.length) return ''; return '<button onclick="spiCopy(this)" data-txt="'+encodeURIComponent(spiCopyText(mkt,d,nums))+'" style="margin-top:8px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.4);color:#00d4ff;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit">'+(label||'Copy numbers')+'</button>'; }
 
+var KRS_SHORT={"Desawar": "DS", "Delhi": "DL", "Shree Ganesh": "SG", "Faridabad": "FB", "Ghaziabad": "GZ", "Gali": "GL"};
+var KRS_BASIS={"Desawar": {"t": "FB, GZ, DS (prev) [No GL]", "w": []}, "Delhi": {"t": "V7 model nahi (V5 dekho)", "w": [], "noteOnly": true}, "Shree Ganesh": {"t": "DS (today), SG (prev) + DL (21d cold)", "w": ["Desawar", "Delhi"]}, "Faridabad": {"t": "DS (today) + DL, SG (7d cold)", "w": ["Desawar", "Delhi", "Shree Ganesh"]}, "Ghaziabad": {"t": "FB (today) + prev (DS, GZ, GL)", "w": ["Faridabad"]}, "Gali": {"t": "FB, GZ (today) + DS, DL, SG (14d cold)", "w": ["Desawar", "Delhi", "Shree Ganesh", "Faridabad", "Ghaziabad"]}};
+function krsBasisBar(id,d){
+  var c=KRS_BASIS[id]; if(!c) return '';
+  var st='';
+  if(c.w && c.w.length){
+    var miss=c.w.filter(function(m){
+      if(typeof isMarketClosed==='function' && isMarketClosed(m,d)) return false;
+      var v=(typeof ACT!=='undefined' && ACT[m])?ACT[m][d]:undefined;
+      return v===undefined||v===null||v==='';
+    });
+    if(miss.length){
+      var ml=miss.map(function(m){ return KRS_SHORT[m]||m; }).join(', ');
+      st='<span style="font-weight:700;color:#fbbf24">&#9203; Wait: '+ml+'</span>';
+    } else {
+      st='<span style="font-weight:700;color:#22c55e">&#10003; Ready</span>';
+    }
+  } else if(c.noteOnly) {
+    st='<span style="color:#64748b">&mdash;</span>';
+  } else {
+    st='<span style="font-weight:700;color:#22c55e">&#10003; No Wait</span>';
+  }
+  return '<div style="padding:5px 12px;background:rgba(255,255,255,0.025);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;line-height:1.35">'
+    +'<span style="color:var(--mut)"><b style="color:#93c5fd">Basis:</b> <span style="color:#e2e8f0">'+c.t+'</span></span>'+st+'</div>';
+}
+
 function renderCard(m){
   var id=m.id, col=m.col, r=hexRgb(col);
   var el=document.getElementById('card-'+id);
@@ -1377,7 +1416,7 @@ function renderCard(m){
         +'<div class="pb-val" style="color:'+col+'">'+fmtFull(selDate)+'</div></div>'
         +'<div style="font-size:9px;font-weight:700;color:rgba('+r+',.8)">V7.6 VOTE</div>'
       +'</div>'
-      +'<div class="ctabs">'
+      +krsBasisBar(id,selDate)+'<div class="ctabs">'
         +'<button class="ctab'+(tab==='predict'?' on':'')+'" style="color:'+(tab==='predict'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="predict" onclick="setTab(this.dataset.id,this.dataset.tab)">Predict</button>'
         +'<button class="ctab'+(tab==='history'?' on':'')+'" style="color:'+(tab==='history'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="history" onclick="setTab(this.dataset.id,this.dataset.tab)">History</button>'
       +'</div>'
@@ -1528,7 +1567,7 @@ function renderCard(m){
       +'<div class="pb-val" style="color:'+col+'">'+fmtFull(selDate)+'</div></div>'
       +'<div style="font-size:9px;font-weight:700;color:rgba('+r+',.8)">V7.6 VOTE</div>'
     +'</div>'
-    +'<div class="ctabs">'
+    +krsBasisBar(id,selDate)+'<div class="ctabs">'
       +'<button class="ctab'+(tab==='predict'?' on':'')+'" style="color:'+(tab==='predict'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="predict" onclick="setTab(this.dataset.id,this.dataset.tab)">Predict</button>'
       +'<button class="ctab'+(tab==='history'?' on':'')+'" style="color:'+(tab==='history'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="history" onclick="setTab(this.dataset.id,this.dataset.tab)">History</button>'
     +'</div>'

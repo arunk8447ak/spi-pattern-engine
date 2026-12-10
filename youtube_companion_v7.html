@@ -1166,6 +1166,32 @@ function showPage(p){
 }
 
 // ─── RENDER CARD ────────────────────────────────────────────────────────────
+var KRS_SHORT={"Desawar": "DS", "Delhi": "DL", "Shree Ganesh": "SG", "Faridabad": "FB", "Ghaziabad": "GZ", "Gali": "GL"};
+var KRS_BASIS={"Desawar": {"t": "FB, GZ, GL (prev)", "w": []}, "Faridabad": {"t": "DS, FB, GZ, GL (prev)", "w": []}, "Ghaziabad": {"t": "FB (today) + prev (DS, GZ, GL)", "w": ["Faridabad"]}, "Gali": {"t": "FB, GZ (today) + prev (DS, GL)", "w": ["Faridabad", "Ghaziabad"]}};
+function krsBasisBar(id,d){
+  var c=KRS_BASIS[id]; if(!c) return '';
+  var st='';
+  if(c.w && c.w.length){
+    var miss=c.w.filter(function(m){
+      if(typeof isMarketClosed==='function' && isMarketClosed(m,d)) return false;
+      var v=(typeof ACT!=='undefined' && ACT[m])?ACT[m][d]:undefined;
+      return v===undefined||v===null||v==='';
+    });
+    if(miss.length){
+      var ml=miss.map(function(m){ return KRS_SHORT[m]||m; }).join(', ');
+      st='<span style="font-weight:700;color:#fbbf24">&#9203; Wait: '+ml+'</span>';
+    } else {
+      st='<span style="font-weight:700;color:#22c55e">&#10003; Ready</span>';
+    }
+  } else if(c.noteOnly) {
+    st='<span style="color:#64748b">&mdash;</span>';
+  } else {
+    st='<span style="font-weight:700;color:#22c55e">&#10003; No Wait</span>';
+  }
+  return '<div style="padding:5px 12px;background:rgba(255,255,255,0.025);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;line-height:1.35">'
+    +'<span style="color:var(--mut)"><b style="color:#93c5fd">Basis:</b> <span style="color:#e2e8f0">'+c.t+'</span></span>'+st+'</div>';
+}
+
 function renderCard(m){
   var id=m.id, col=m.col, r=hexRgb(col);
   var el=document.getElementById('card-'+id);
@@ -1223,7 +1249,7 @@ function renderCard(m){
         +'<div class="pb-val" style="color:'+col+'">'+fmtFull(selDate)+'</div></div>'
         +'<div style="font-size:9px;font-weight:700;color:rgba('+r+',.8)">V7.1 VOTE</div>'
       +'</div>'
-      +'<div class="ctabs">'
+      +krsBasisBar(id,selDate)+'<div class="ctabs">'
         +'<button class="ctab'+(tab==='predict'?' on':'')+'" style="color:'+(tab==='predict'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="predict" onclick="setTab(this.dataset.id,this.dataset.tab)">Predict</button>'
         +'<button class="ctab'+(tab==='history'?' on':'')+'" style="color:'+(tab==='history'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="history" onclick="setTab(this.dataset.id,this.dataset.tab)">History</button>'
       +'</div>'
@@ -1360,7 +1386,7 @@ function renderCard(m){
       +'<div class="pb-val" style="color:'+col+'">'+fmtFull(selDate)+'</div></div>'
       +'<div style="font-size:9px;font-weight:700;color:rgba('+r+',.8)">V7.1 VOTE</div>'
     +'</div>'
-    +'<div class="ctabs">'
+    +krsBasisBar(id,selDate)+'<div class="ctabs">'
       +'<button class="ctab'+(tab==='predict'?' on':'')+'" style="color:'+(tab==='predict'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="predict" onclick="setTab(this.dataset.id,this.dataset.tab)">Predict</button>'
       +'<button class="ctab'+(tab==='history'?' on':'')+'" style="color:'+(tab==='history'?col:'var(--dim)')+'" data-id="'+id+'" data-tab="history" onclick="setTab(this.dataset.id,this.dataset.tab)">History</button>'
     +'</div>'
