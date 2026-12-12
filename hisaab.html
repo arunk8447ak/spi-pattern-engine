@@ -107,7 +107,12 @@ td.lk{color:#93c5fd;cursor:pointer;text-decoration:underline;text-decoration-col
 .tip{margin:0 2px 6px}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:10px;padding:9px 14px;font-size:12.5px;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 .foot{font-size:11px;color:#64748b;text-align:center;margin-top:22px;line-height:1.6}
-svg.sp{width:100%;height:64px;display:block;margin-top:8px}.dsep{border-left:2px solid #334155!important}
+svg.sp{width:100%;height:64px;display:block;margin-top:8px}.mflt{background:var(--card);border:1px solid #334155;border-radius:14px;padding:12px 12px 8px;margin-bottom:10px}
+.mflt-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.mflt-t{font-size:11px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--gold)}
+.mflt-acts{display:flex;gap:6px;flex-wrap:wrap}
+.btn.xs{padding:4px 8px;font-size:11px;border-radius:7px}
+.mflt .flt:last-child,.mflt .chips:last-child{margin-bottom:2px}.dsep{border-left:2px solid #334155!important}
 .ds-mhdr{text-align:center!important}
 .tw td.ds-day{text-align:center;font-weight:700;color:#cbd5e1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .tw td.ds-mkt{font-weight:700;color:#93c5fd;vertical-align:middle;background:#0b1222}
@@ -146,7 +151,7 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}.dsep{border-left:2px
 <script>
 "use strict";
 var HK = { env:null, fresh:true, data:null, by:{}, P:'', tab:'saar', today:0, betsEnv:null, betsPlain:null, kwRates:{}, spiRes:null, pb:[] };
-var XD = {}, TF = {}, MX = { src:'bets', yr:'all', mon:'__cur__', from:'', to:'', met:'both' };
+var XD = {}, TF = {}, MX = { src:'bets', yr:'all', mon:'all', from:'', to:'', mkt:'all', mod:'all', kw:'all', met:'both' };
 var LS_KEY = 'HK_KEY_V1', LS_ENV = 'HK_ENV_V1', LS_BENV = 'HK_BETS_ENV_V1';
 function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
@@ -241,7 +246,7 @@ function hkUnlock(){
     .then(function(){ $('b-go').disabled=false; });
 }
 function hkLock(){
-  lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; MX={src:'bets',yr:'all',mon:'__cur__',from:'',to:'',met:'both'}; MAT={src:'bets',yr:'all',mon:'__cur__',met:'both'};
+  lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; MX={src:'bets',yr:'all',mon:'__cur__',from:'',to:'',mkt:'all',mod:'all',kw:'all',met:'both'}; MX.mon='all'; MAT={src:'bets',yr:'all',mon:'__cur__',kw:'all',met:'both'};
   $('view').innerHTML=''; $('meta').innerHTML=''; showLock('Locked. Enter password to unlock.', true);
 }
 function toast(t){ var o=document.querySelector('.toast'); if(o) o.remove(); var d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ if(d.parentNode) d.remove(); }, 2600); }
@@ -436,59 +441,112 @@ function betHtml(b, o){
   return h+'</div>';
 }
 
-// ── Market x Model Breakdown Matrix (Summary Tab; dynamic & Month/Year/Calendar filterable) ─────────────
-function mxResolveMon(months){
-  if(!months.length) return 'all';
-  if(MX.mon==='__cur__'){
-    var cm=monKey(todayNo());
-    return months.indexOf(cm)>=0 ? cm : months[0];
+// ── Master Filter + Market x Model Matrix + Dynamic Summary ────────────────────────────────────────────
+function saarCurMon(months){
+  if(!months || !months.length) return '';
+  var cm=monKey(todayNo());
+  return months.indexOf(cm)>=0 ? cm : months[0];
+}
+function saarPass(b, crossSrc){
+  if(MX.from || MX.to){
+    if(b.t===null) return false;
+    var a=parseDay(MX.from), c=parseDay(MX.to);
+    if(a!==null && b.t<a) return false;
+    if(c!==null && b.t>c) return false;
+  } else if(MX.mon!=='all'){
+    if(bMon(b)!==MX.mon) return false;
+  } else if(MX.yr!=='all'){
+    if(bMon(b).slice(0,4)!==MX.yr) return false;
   }
-  return (MX.mon==='all' || months.indexOf(MX.mon)>=0) ? MX.mon : 'all';
+  if(MX.mkt!=='all'){
+    if(crossSrc){
+      var s1=matSlot(MX.mkt), s2=matSlot(b.mkt);
+      if(b.mkt!==MX.mkt && !(s1>=0 && s1===s2)) return false;
+    } else if(b.mkt!==MX.mkt) return false;
+  }
+  if(MX.mod!=='all' && b.mod!==MX.mod) return false;
+  if(MX.kw!=='all' && b.kw!==MX.kw) return false;
+  return true;
+}
+function saarScopeLabel(){
+  var parts=[];
+  if(MX.from || MX.to) parts.push((MX.from||'start')+' to '+(MX.to||'end'));
+  else if(MX.mon!=='all') parts.push(monLabel(MX.mon));
+  else if(MX.yr!=='all') parts.push('Year '+MX.yr);
+  else parts.push('All Time');
+  if(MX.mkt!=='all') parts.push(MX.mkt);
+  if(MX.mod!=='all') parts.push(MX.mod);
+  if(MX.kw!=='all') parts.push(MX.kw);
+  return parts.join(' \u00B7 ');
+}
+function saarActive(){
+  var a=[];
+  if(MX.src==='led') a.push('src');
+  if(MX.from || MX.to) a.push('cal');
+  ['yr','mon','mkt','mod','kw'].forEach(function(k){
+    if(k==='yr' && MX.mon!=='all') return;
+    if(MX[k]!=='all') a.push(k);
+  });
+  return a;
+}
+function saarChipLab(k){
+  if(k==='src') return 'Source: All Ledger';
+  if(k==='yr') return 'Year '+MX.yr;
+  if(k==='mon') return monLabel(MX.mon);
+  if(k==='cal'){ var a=parseDay(MX.from), b=parseDay(MX.to); return (a!==null && a===b) ? dayLabel(a) : ((a!==null?dayLabel(a):'Start')+' \u2013 '+(b!==null?dayLabel(b):'End')); }
+  return MX[k];
 }
 function mxSet(k, v){
   MX[k]=v;
-  if(k==='yr'){ if(MX.mon!=='all' && MX.mon!=='__cur__' && v!=='all' && MX.mon.slice(0,4)!==v) MX.mon='all'; MX.from=''; MX.to=''; }
-  if(k==='mon'){ if(v!=='all' && MX.yr!=='all' && v.slice(0,4)!==MX.yr) MX.yr=v.slice(0,4); MX.from=''; MX.to=''; }
+  if(k==='yr'){ if(MX.mon!=='all' && v!=='all' && MX.mon.slice(0,4)!==v) MX.mon='all'; MX.from=''; MX.to=''; }
+  if(k==='mon'){ if(v!=='all') MX.yr=v.slice(0,4); MX.from=''; MX.to=''; }
   if(k==='from' || k==='to'){ if(MX.from || MX.to){ MX.yr='all'; MX.mon='all'; } }
   if(HK.tab==='saar') $('view').innerHTML=vSaar();
 }
-function mxReset(){ MX.yr='all'; MX.mon='__cur__'; MX.from=''; MX.to=''; if(HK.tab==='saar') $('view').innerHTML=vSaar(); }
-function mxGoCell(mkt, mod){
-  var k = MX.src==='led' ? 'led' : 'bets';
-  var D=xSrc(k)||[], months=uniq(D.map(bMon)).sort().reverse(), mon=mxResolveMon(months);
-  var x=xS(k), f=xDefault();
+function mxClr(k){
+  if(k==='cal'){ MX.from=''; MX.to=''; }
+  else if(k==='mon'){ MX.mon='all'; MX.yr='all'; }
+  else if(k==='src'){ MX.src='bets'; }
+  else MX[k]='all';
+  if(HK.tab==='saar') $('view').innerHTML=vSaar();
+}
+function mxReset(){ MX.src='bets'; MX.yr='all'; MX.mon='all'; MX.from=''; MX.to=''; MX.mkt='all'; MX.mod='all'; MX.kw='all'; if(HK.tab==='saar') $('view').innerHTML=vSaar(); }
+function mxCurMon(){
+  var k = MX.src==='led' ? 'led' : 'bets', D=xSrc(k)||[], months=uniq(D.map(bMon)).sort().reverse(), cm=saarCurMon(months);
+  if(!cm) return;
+  MX.from=''; MX.to=''; MX.mon=cm; MX.yr=cm.slice(0,4);
+  if(HK.tab==='saar') $('view').innerHTML=vSaar();
+}
+function saarApplyMasterTo(f){
   if(MX.from || MX.to){ f.from=MX.from; f.to=MX.to; }
-  else if(mon!=='all'){ f.mon=mon; f.yr=mon.slice(0,4); }
+  else if(MX.mon!=='all'){ f.mon=MX.mon; f.yr=MX.mon.slice(0,4); }
   else if(MX.yr!=='all'){ f.yr=MX.yr; }
-  if(mkt && mkt!=='__ALL__') f.mkt=mkt;
-  if(mod && mod!=='__ALL__') f.mod=mod;
+  if(MX.mkt!=='all') f.mkt=MX.mkt;
+  if(MX.mod!=='all') f.mod=MX.mod;
+  if(MX.kw!=='all') f.kw=MX.kw;
+  return f;
+}
+function saarJump(tab, extra){
+  var k = tab || (MX.src==='led' ? 'led' : 'bets');
+  if(k==='led' && !ledgerModel()) k='bets';
+  var x=xS(k), f=saarApplyMasterTo(xDefault());
+  if(k==='led' && MX.src!=='led' && f.mkt!=='all'){
+    var L=ledgerModel()||[], sl=matSlot(f.mkt);
+    if(sl>=0 && !L.some(function(b){ return b.mkt===f.mkt; })){
+      var mv=matMktVal(L, sl); if(mv) f.mkt=mv;
+    }
+  }
+  if(extra) Object.keys(extra).forEach(function(ek){ f[ek]=extra[ek]; });
   x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
   go(k); try{ window.scrollTo(0,0); }catch(e){}
 }
-function mxSection(){
-  var k = MX.src==='led' ? 'led' : 'bets', D=xSrc(k);
-  if(!D || !D.length) return '';
-  var allMonths=uniq(D.map(bMon)).sort().reverse();
-  var years=uniq(allMonths.map(function(m){ return m.slice(0,4); })).sort().reverse();
-  var monList = (MX.yr!=='all') ? allMonths.filter(function(m){ return m.slice(0,4)===MX.yr; }) : allMonths;
-  var curMon = mxResolveMon(monList), yrShown = (MX.yr!=='all') ? MX.yr : (curMon!=='all' ? curMon.slice(0,4) : 'all');
-  var ts=D.map(function(b){ return b.t; }).filter(function(t){ return t!==null; }), lo=ts.length?isoOf(Math.min.apply(null,ts)):'', hi=ts.length?isoOf(Math.max.apply(null,ts)):'';
-
-  var filt = D.filter(function(b){
-    if(MX.src!=='led' && !(b.ml>0)) return false;
-    if(MX.from || MX.to){
-      if(b.t===null) return false;
-      var a=parseDay(MX.from), c=parseDay(MX.to);
-      if(a!==null && b.t<a) return false;
-      if(c!==null && b.t>c) return false;
-      return true;
-    }
-    if(curMon!=='all') return bMon(b)===curMon;
-    if(MX.yr!=='all') return bMon(b).slice(0,4)===MX.yr;
-    return true;
-  });
-
-  // Order markets using canonical Market-Wise order from Sheet if available
+function mxGoCell(mkt, mod){
+  var ex={};
+  if(mkt && mkt!=='__ALL__') ex.mkt=mkt;
+  if(mod && mod!=='__ALL__') ex.mod=mod;
+  saarJump(MX.src==='led' ? 'led' : 'bets', ex);
+}
+function mxSection(filt, pLab){
   var mktOrd = [];
   var H = rowsOf('Hisaab'), mi = findRow(H, function(r){ return cell(r,0).indexOf('MARKET-WISE')===0; });
   if(mi>=0){ for(var qi=mi+2; qi<H.length && nonEmpty(H[qi]); qi++){ if(cell(H[qi],0)) mktOrd.push(cell(H[qi],0)); } }
@@ -508,20 +566,13 @@ function mxSection(){
     [grid[key], rowT[b.mkt], colT[b.mod], grand].forEach(function(c){ c.b++; c.h+=hit; c.l+=b.ml; c.j+=b.mj; c.n+=b.mn; });
   });
 
-  var pLab = (MX.from || MX.to) ? ((MX.from||'start')+' to '+(MX.to||'end')) : (curMon!=='all' ? monLabel(curMon) : (MX.yr!=='all' ? 'Year '+MX.yr : 'All Time'));
   var h='<div class="sec">MARKET &times; MODEL BREAKDOWN</div>';
   h+='<div class="flt">'
-    +'<select id="mx-yr" onchange="mxSet(\'yr\',this.value)"><option value="all">Year: All</option>'+years.map(function(y){ return '<option value="'+y+'"'+(yrShown===y?' selected':'')+'>Year: '+y+'</option>'; }).join('')+'</select>'
-    +'<select id="mx-mon" onchange="mxSet(\'mon\',this.value)"><option value="all"'+(curMon==='all'?' selected':'')+'>Month: All</option>'+monList.map(function(m){ return '<option value="'+m+'"'+(curMon===m?' selected':'')+'>'+monLabel(m)+'</option>'; }).join('')+'</select>'
     +'<select id="mx-met" onchange="mxSet(\'met\',this.value)"><option value="both"'+(MX.met==='both'?' selected':'')+'>Show: Bet &amp; Net</option><option value="bet"'+(MX.met==='bet'?' selected':'')+'>Show: Bet only</option><option value="net"'+(MX.met==='net'?' selected':'')+'>Show: Net only</option></select>'
-    +'<select id="mx-src" onchange="mxSet(\'src\',this.value)"><option value="bets"'+(MX.src==='bets'?' selected':'')+'>Source: My Bets</option><option value="led"'+(MX.src==='led'?' selected':'')+'>Source: All Ledger</option></select>'
     +'</div>';
-  h+='<div class="flt drow"><label>From <input type="date" id="mx-from" value="'+esc(MX.from)+'" min="'+lo+'" max="'+hi+'" onchange="mxSet(\'from\',this.value)"></label>'
-    +'<label>To <input type="date" id="mx-to" value="'+esc(MX.to)+'" min="'+lo+'" max="'+hi+'" onchange="mxSet(\'to\',this.value)"></label></div>';
-
   h+='<div class="sum" id="mx-sum"><b>'+esc(pLab)+'</b> &bull; <b>'+grand.b+'</b> bets &bull; <b>'+grand.h+'</b> hits &bull; Bet <b>'+rs(grand.l)+'</b> &bull; Won <b>'+rs(grand.j)+'</b> &bull; Net <b class="'+cls(grand.n)+'">'+rs(grand.n)+'</b>'+(grand.l>0?' &bull; ROI <b class="'+cls(grand.n)+'">'+pct(grand.n,grand.l)+'</b>':'')+'</div>';
 
-  if(!mkts.length) return h+'<div class="para">No bets recorded in this period.</div>';
+  if(!mkts.length) return h+'<div class="para">No bets match the selected filters.</div>';
 
   function cellHtml(c, mkt, mod){
     if(!c || !c.b) return '<td class="mxzero">&mdash;</td>';
@@ -545,7 +596,7 @@ function mxSection(){
 }
 
 // ── Daily Sheet tab (matches user spreadsheet template: Days 1-31 x Markets x V7/V5/V3 + Summary) ─────
-var MAT = { src:'bets', yr:'all', mon:'__cur__', met:'both' };
+var MAT = { src:'bets', yr:'all', mon:'__cur__', kw:'all', met:'both' };
 function matSlot(m){
   var l=String(m||'').trim().toLowerCase(); if(!l) return -1;
   var c0=l.charCodeAt(0), c1=l.charCodeAt(1);
@@ -589,6 +640,7 @@ function matGo(day, sl, mod){
   else if(MAT.yr!=='all'){ f.yr=MAT.yr; }
   var mv=matMktVal(D, sl); if(mv) f.mkt=mv;
   if(mod) f.mod=mod;
+  if(MAT.kw!=='all') f.kw=MAT.kw;
   x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
   go(k); try{ window.scrollTo(0,0); }catch(e){}
 }
@@ -607,8 +659,10 @@ function vMat(){
   var monList=(MAT.yr!=='all') ? allMonths.filter(function(m){ return m.slice(0,4)===MAT.yr; }) : allMonths;
   var curMon=matResolveMon(monList), yrShown=(MAT.yr!=='all') ? MAT.yr : (curMon!=='all' ? curMon.slice(0,4) : 'all');
 
+  var matKws=uniq(D.map(function(b){ return b.kw; }));
   var filt=D.filter(function(b){
     if(MAT.src!=='led' && !(b.ml>0)) return false;
+    if(MAT.kw!=='all' && b.kw!==MAT.kw) return false;
     if(curMon!=='all') return bMon(b)===curMon;
     if(MAT.yr!=='all') return bMon(b).slice(0,4)===MAT.yr;
     return true;
@@ -641,7 +695,7 @@ function vMat(){
     }
   });
 
-  var pLab = curMon!=='all' ? monLabel(curMon) : (MAT.yr!=='all' ? 'Year '+MAT.yr : 'All Time');
+  var pLab = (curMon!=='all' ? monLabel(curMon) : (MAT.yr!=='all' ? 'Year '+MAT.yr : 'All Time')) + (MAT.kw!=='all' ? ' · '+MAT.kw : '');
   var h='<div class="ttl2">Daily Sheet (Day 1&ndash;31 &times; Market &times; Model)</div>'
     +'<div class="para">Matches your sheet format: Days 1&ndash;31 by market &amp; model, plus the day-count / profit summary below. Updates automatically from your phone bets &amp; Sheet.</div>';
   if(HK.pb && HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' live phone bet(s) merged automatically.</div>';
@@ -649,6 +703,7 @@ function vMat(){
   h+='<div class="flt">'
     +'<select id="mat-yr" onchange="matSet(\'yr\',this.value)"><option value="all">Year: All</option>'+years.map(function(y){ return '<option value="'+y+'"'+(yrShown===y?' selected':'')+'>Year: '+y+'</option>'; }).join('')+'</select>'
     +'<select id="mat-mon" onchange="matSet(\'mon\',this.value)"><option value="all"'+(curMon==='all'?' selected':'')+'>Month: All</option>'+monList.map(function(m){ return '<option value="'+m+'"'+(curMon===m?' selected':'')+'>'+monLabel(m)+'</option>'; }).join('')+'</select>'
+    +'<select id="mat-kw" onchange="matSet(\'kw\',this.value)"><option value="all">Khaiwala: All</option>'+matKws.map(function(w){ return '<option value="'+esc(w)+'"'+(MAT.kw===w?' selected':'')+'>'+esc(w)+'</option>'; }).join('')+'</select>'
     +'<select id="mat-met" onchange="matSet(\'met\',this.value)"><option value="both"'+(MAT.met==='both'?' selected':'')+'>Show: Profit/Loss &amp; Bet</option><option value="net"'+(MAT.met==='net'?' selected':'')+'>Show: Profit/Loss only</option><option value="bet"'+(MAT.met==='bet'?' selected':'')+'>Show: Bet only</option></select>'
     +'<select id="mat-src" onchange="matSet(\'src\',this.value)"><option value="bets"'+(MAT.src==='bets'?' selected':'')+'>Source: My Bets</option><option value="led"'+(MAT.src==='led'?' selected':'')+'>Source: All Ledger</option></select>'
     +'</div>';
@@ -727,82 +782,177 @@ function vMat(){
   return h;
 }
 
-// ── Summary tab ────────────────────────────────────────────────────────────────────────────────────────
-var MINI_META = [
-  { pre:'PICHHLE', title:'LAST 15 ACTIVE DAYS', keep:['Mera laga','Mera jeeta','Mera net'], key:'day', cols:['Date','Bet','Won','Net'] },
-  { pre:'MAHINE-WISE', title:'BY MONTH', keep:['Mera laga','Mera net','Mera ROI'], key:'mon', cols:['Month','Bet','Net','ROI'] },
-  { pre:'MARKET-WISE', title:'BY MARKET', keep:['Mera laga','Mera net','Mera ROI'], key:'mkt', cols:['Market','Bet','Net','ROI'] },
-  { pre:'MODEL-WISE', title:'BY MODEL', keep:['Mera laga','Mera net','Mera ROI'], key:'mod', cols:['Model','Bet','Net','ROI'] },
-  { pre:'KHAIWALA-WISE', title:'BY KHAIWALA', keep:['Mera laga','Mera net','Mera ROI'], key:'kw', cols:['Khaiwala','Bet','Net','ROI'] }
-];
-function miniBlock(rows, cfg){
-  var i=findRow(rows, function(r){ return cell(r,0).indexOf(cfg.pre)===0; }); if(i<0) return '';
-  var body=[]; for(var j=i+1;j<rows.length && nonEmpty(rows[j]);j++) body.push(rows[j]);
-  if(body.length<2) return '';
-  if(cfg.keep){
-    var ix=[0]; cfg.keep.forEach(function(n){ var q=body[0].indexOf(n); if(q>0) ix.push(q); });
-    if(ix.length===cfg.keep.length+1) body=body.map(function(r){ return ix.map(function(q){ return cell(r,q); }); });
-  }
-  if(cfg.cols && body[0].length===cfg.cols.length) body[0]=cfg.cols;
-  var opt = cfg.key ? {a0:function(ri, r){ var v=cell(r,0).trim(); return (ri>0 && v && num(cell(r,1))!==0) ? ' data-k="'+cfg.key+'" data-v="'+esc(v)+'" onclick="saarGo(this)"' : ''; }} : null;
-  return '<div class="sec">'+esc(cfg.title)+'</div>'+tableHtml(body, true, opt);
-}
+// ── Summary tab (Master-Filter driven across all KPIs, tables, charts & breakdowns) ────────────────────
 function saarGo(el){
-  var k=el.getAttribute('data-k'), v=el.getAttribute('data-v'), x=xS('bets'), f=xDefault();
-  if(k==='mon'){ f.mon=v; f.yr=v.slice(0,4); }
-  else if(k==='day'){ var t=parseDay(v); if(t===null) return; f.from=f.to=isoOf(t); }
-  else f[k]=v;
-  x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
-  go('bets'); try{ window.scrollTo(0,0); }catch(e){}
+  var k=el.getAttribute('data-k'), v=el.getAttribute('data-v'), ex={};
+  if(k==='mon'){ ex.mon=v; ex.yr=v.slice(0,4); ex.from=''; ex.to=''; }
+  else if(k==='day'){ var t=parseDay(v); if(t===null) return; ex.from=ex.to=isoOf(t); ex.mon='all'; ex.yr='all'; }
+  else ex[k]=v;
+  saarJump(MX.src==='led' ? 'led' : 'bets', ex);
+}
+function saarGroupBlock(filt, cfg){
+  if(!filt || !filt.length) return '';
+  var m=Object.create(null), order=[];
+  filt.forEach(function(b){
+    var k, lab, o=0;
+    if(cfg.key==='day'){ k=(b.t!==null)?isoOf(b.t):b.d; lab=b.d; o=(b.t!==null)?b.t:-1; }
+    else if(cfg.key==='mon'){ k=bMon(b); lab=monLabel(k); o=(+String(k).replace('-',''))||0; }
+    else { k=b[cfg.key]||'(blank)'; lab=k; }
+    if(!k) return;
+    if(!m[k]){ m[k]={k:k, lab:lab, o:o, l:0, j:0, c:0, n:0, b:0, idx:order.length}; order.push(k); }
+    var g=m[k]; g.l+=b.ml; g.j+=b.mj; g.c+=b.mc; g.n+=b.mn; g.b++;
+  });
+  var gs = order.map(function(k){ return m[k]; });
+  if(!gs.length) return '';
+  if(cfg.key==='day' || cfg.key==='mon'){
+    gs.sort(function(a,b){ return (b.o-a.o) || (b.idx-a.idx); });
+    if(cfg.key==='day') gs = gs.slice(0, 15);
+  } else if(cfg.key==='mkt'){
+    var H=rowsOf('Hisaab'), mi=findRow(H, function(r){ return cell(r,0).indexOf('MARKET-WISE')===0; }), mOrd=[];
+    if(mi>=0){ for(var qi=mi+2; qi<H.length && nonEmpty(H[qi]); qi++){ if(cell(H[qi],0)) mOrd.push(cell(H[qi],0)); } }
+    gs.sort(function(a,b){
+      var ia=mOrd.indexOf(a.k), ib=mOrd.indexOf(b.k);
+      if(ia>=0 && ib>=0) return ia-ib;
+      if(ia>=0) return -1; if(ib>=0) return 1;
+      return b.l-a.l;
+    });
+  } else {
+    gs.sort(function(a,b){ return (b.l-a.l) || (a.idx-b.idx); });
+  }
+  var rows=[cfg.cols], fl=[true], keys=[''], tot={l:0,j:0,n:0};
+  gs.forEach(function(g){
+    tot.l+=g.l; tot.j+=g.j; tot.n+=g.n;
+    keys.push(g.k); fl.push(false);
+    if(cfg.key==='day') rows.push([g.lab, rs(g.l), rs(g.j), rs(g.n)]);
+    else rows.push([g.lab, rs(g.l), rs(g.n), pct(g.n, g.l)]);
+  });
+  if(cfg.key!=='day' && gs.length>1){
+    keys.push(''); fl.push(true);
+    rows.push(['TOTAL', rs(tot.l), rs(tot.n), pct(tot.n, tot.l)]);
+  }
+  var opt = {
+    flags: fl,
+    a0: function(ri, r){
+      var kv = keys[ri];
+      return (ri>0 && kv) ? ' data-k="'+cfg.key+'" data-v="'+esc(kv)+'" onclick="saarGo(this)"' : '';
+    }
+  };
+  return '<div class="sec">'+esc(cfg.title)+'</div><div id="saar-'+cfg.key+'">'+tableHtml(rows, true, opt)+'</div>';
+}
+function saarFilterBar(base, hasLed){
+  var allMonths=uniq(base.map(bMon)).sort().reverse();
+  var years=uniq(allMonths.map(function(m){ return m.slice(0,4); })).sort().reverse();
+  var monList=(MX.yr!=='all') ? allMonths.filter(function(m){ return m.slice(0,4)===MX.yr; }) : allMonths;
+  var curMon = (MX.mon==='all' || monList.indexOf(MX.mon)>=0) ? MX.mon : 'all';
+  var yrShown = (MX.yr!=='all') ? MX.yr : (curMon!=='all' ? curMon.slice(0,4) : 'all');
+  var ts=base.map(function(b){ return b.t; }).filter(function(t){ return t!==null; });
+  var lo=ts.length?isoOf(Math.min.apply(null,ts)):'', hi=ts.length?isoOf(Math.max.apply(null,ts)):'';
+  function sel(id, k, lab, vals, labs){
+    var cur=MX[k];
+    if(cur!=='all' && vals.indexOf(cur)<0){ vals=vals.concat([cur]); if(labs) labs=labs.concat([cur]); }
+    return '<select id="'+id+'" onchange="mxSet(\''+k+'\',this.value)"><option value="all">'+lab+': All</option>'
+      +vals.map(function(v, i){ return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(labs?labs[i]:v)+'</option>'; }).join('')+'</select>';
+  }
+  var mkts=uniq(base.map(function(b){ return b.mkt; })), mods=uniq(base.map(function(b){ return b.mod; })), kws=uniq(base.map(function(b){ return b.kw; }));
+  var pref=['V7','V5','V3'];
+  mods=pref.filter(function(m){ return mods.indexOf(m)>=0; }).concat(mods.filter(function(m){ return pref.indexOf(m)<0; }));
+
+  var cm=saarCurMon(allMonths), act=saarActive();
+  var h='<div class="mflt" id="saar-flt"><div class="mflt-h"><div class="mflt-t">Master Filter (Updates Entire Page)</div><div class="mflt-acts">';
+  if(cm && (MX.from || MX.to || MX.mon!==cm)) h+='<button class="btn xs" id="mx-curmon" onclick="mxCurMon()">This Month ('+esc(monLabel(cm))+')</button>';
+  if(act.length) h+='<button class="btn plain xs" id="mx-rst" onclick="mxReset()">All Time / Reset</button>';
+  h+='</div></div>';
+  h+='<div class="flt">'
+    +'<select id="mx-yr" onchange="mxSet(\'yr\',this.value)"><option value="all">Year: All</option>'+years.map(function(y){ return '<option value="'+y+'"'+(yrShown===y?' selected':'')+'>Year: '+y+'</option>'; }).join('')+'</select>'
+    +'<select id="mx-mon" onchange="mxSet(\'mon\',this.value)"><option value="all"'+(curMon==='all'?' selected':'')+'>Month: All</option>'+monList.map(function(m){ return '<option value="'+m+'"'+(curMon===m?' selected':'')+'>'+monLabel(m)+'</option>'; }).join('')+'</select>'
+    +sel('mx-mkt','mkt','Market',mkts)
+    +sel('mx-mod','mod','Model',mods)
+    +sel('mx-kw','kw','Khaiwala',kws)
+    +(hasLed ? '<select id="mx-src" onchange="mxSet(\'src\',this.value)"><option value="bets"'+(MX.src==='bets'?' selected':'')+'>Source: My Bets</option><option value="led"'+(MX.src==='led'?' selected':'')+'>Source: All Ledger</option></select>' : '')
+    +'</div>';
+  h+='<div class="flt drow"><label>From <input type="date" id="mx-from" value="'+esc(MX.from)+'" min="'+lo+'" max="'+hi+'" onchange="mxSet(\'from\',this.value)"></label>'
+    +'<label>To <input type="date" id="mx-to" value="'+esc(MX.to)+'" min="'+lo+'" max="'+hi+'" onchange="mxSet(\'to\',this.value)"></label></div>';
+  if(act.length){
+    h+='<div class="chips" id="saar-chips">'+act.map(function(k){
+      return '<button class="chip" data-f="'+k+'" onclick="mxClr(this.getAttribute(\'data-f\'))">'+esc(saarChipLab(k))+' \u2715</button>';
+    }).join('')+(act.length>1 ? '<button class="chip all" onclick="mxReset()">Clear all</button>' : '')+'</div>';
+  }
+  return h+'</div>';
 }
 function vSaar(){
-  var H=(HK.pb&&HK.pb.length)?hkMergeSaar():rowsOf('Hisaab'), h='', E=entryModel()||[];
+  var H=(HK.pb&&HK.pb.length)?hkMergeSaar():rowsOf('Hisaab'), h='', E=entryModel()||[], L=ledgerModel()||[];
   if(HK.pb&&HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' new phone bet(s) merged live (pending Sheet sync).</div>';
-  var iM=findRow(H, function(r){ return cell(r,0)==='Mera'; }), iA=HK.P ? findRow(H, function(r){ return cell(r,0)===HK.P; }) : -1;
-  var hdr = iM>0 ? H[iM-1] : [];
-  function v(i, lab){ var j=hdr.indexOf(lab); return (i<0||j<0) ? '' : cell(H[i], j); }
-  if(iM>=0){
-    var net=v(iM,'Net munafa');
-    h+='<div class="card"><h3>My Net Profit'+(E.length?' &bull; '+esc(E[0].d)+' to '+esc(E[E.length-1].d):'')+'</h3><div class="big '+sgn(net)+'" id="k-net">'+esc(net)+'</div>'
-      +'<div class="sub">Staked <b>'+esc(v(iM,'Laga'))+'</b> &bull; Return <b>'+esc(v(iM,'Jeeta'))+'</b> &bull; Comm <b>'+esc(v(iM,'Commission'))+'</b><br>ROI <b>'+esc(v(iM,'ROI'))+'</b> &bull; Hit <b>'+esc(v(iM,'Hit'))+'</b> / <b>'+esc(v(iM,'Bets'))+'</b> bets</div></div>';
+  var isLed = (MX.src==='led') && !!L.length;
+  var base = isLed ? L : E;
+  var filtAll = base.filter(function(b){ return saarPass(b, false); });
+  var myFilt = isLed ? filtAll : filtAll.filter(function(b){ return b.ml>0; });
+  var ankFilt = !isLed ? filtAll.filter(function(b){ return b.al>0; }) : [];
+  var pLab = saarScopeLabel(), isFiltered = saarActive().length > 0;
+
+  if(base.length) h+=saarFilterBar(base, !!L.length);
+
+  var ms={b:0,h:0,l:0,j:0,c:0,n:0,pend:0,pAmt:0};
+  myFilt.forEach(function(b){
+    ms.b++; ms.l+=b.ml; ms.j+=b.mj; ms.c+=b.mc; ms.n+=b.mn;
+    if(b.res==='Haan'||b.mj>0) ms.h++;
+    if(b.res!=='Haan'&&b.res!=='Nahi'){ ms.pend++; ms.pAmt+=b.ml; }
+  });
+  var span = myFilt.length ? (myFilt[0].d===myFilt[myFilt.length-1].d ? myFilt[0].d : myFilt[0].d+' to '+myFilt[myFilt.length-1].d) : '';
+  h+='<div class="card"><h3>'+(isLed?'All Ledger Net Profit':'My Net Profit')+' &bull; '+esc(pLab)+(span?' ('+esc(span)+')':'')+'</h3>'
+    +'<div class="big '+cls(ms.n)+'" id="k-net">'+esc(rs(ms.n))+'</div>'
+    +'<div class="sub">Staked <b>'+esc(rs(ms.l))+'</b> &bull; Return <b>'+esc(rs(ms.j))+'</b> &bull; Comm <b>'+esc(rs(ms.c))+'</b><br>ROI <b>'+esc(pct(ms.n,ms.l)||'0.0%')+'</b> &bull; Hit <b>'+ms.h+'</b> / <b>'+ms.b+'</b> bets</div></div>';
+
+  var iD=findRow(H, function(r){ return / ko dena hai$/.test(cell(r,0)); });
+  var hasAnkAny = !isLed && HK.P && (E.some(function(b){ return b.al>0; }) || iD>=0);
+  if(hasAnkAny){
+    var as={b:0,l:0,j:0,n:0};
+    ankFilt.forEach(function(b){ as.b++; as.l+=b.al; as.j+=b.aj; as.n+=b.an; });
+    var dn=iD>=0?cell(H[iD],1):'';
+    h+='<div class="g2"><div class="card"><h3>'+esc(HK.P)+' Net &bull; '+esc(pLab)+'</h3><div class="mid '+cls(as.n)+'" id="k-ank">'+esc(rs(as.n))+'</div><div class="note">Staked '+esc(rs(as.l))+' &bull; Return '+esc(rs(as.j))+' ('+as.b+' bets)</div></div>'
+      +'<div class="card"><h3>Payable ('+esc(HK.P)+')</h3><div class="mid amb" id="k-dena">'+esc(dn)+'</div><div class="note">'+(isFiltered?'All-time settlement (incl. cash transfers)':'+ = you owe partner, &minus; = partner owes you')+'</div></div></div>';
   }
-  var iD=findRow(H, function(r){ return / ko dena hai$/.test(cell(r,0)); }), iB=findRow(H, function(r){ return cell(r,0).indexOf('Result baaki')===0; });
-  if(iA>=0 || iD>=0){
-    var an=v(iA,'Net munafa'), dn=iD>=0?cell(H[iD],1):'';
-    h+='<div class="g2"><div class="card"><h3>'+esc(HK.P)+' Net</h3><div class="mid '+sgn(an)+'" id="k-ank">'+esc(an)+'</div><div class="note">Staked '+esc(v(iA,'Laga'))+' &bull; Return '+esc(v(iA,'Jeeta'))+'</div></div>'
-      +'<div class="card"><h3>Payable ('+esc(HK.P)+')</h3><div class="mid amb" id="k-dena">'+esc(dn)+'</div><div class="note">+ = you owe partner, &minus; = partner owes you</div></div></div>';
+  if(ms.pend>0){
+    h+='<div class="card"><h3>Pending Results &bull; '+esc(pLab)+'</h3><div class="mid amb">'+ms.pend+' bets</div><div class="note">Stake pending: '+esc(rs(ms.pAmt))+'</div></div>';
   }
-  if(iB>=0 && num(cell(H[iB],1))>0) h+='<div class="card"><h3>Pending Results</h3><div class="mid amb">'+esc(cell(H[iB],1))+' bets</div><div class="note">Stake pending: '+esc(cell(H[iB],3)||cell(H[iB],2))+'</div></div>';
 
-  // Prominent Market x Model Matrix
-  h+=mxSection();
+  // Prominent Market x Model Matrix (reads from the same Master Filter!)
+  h+=mxSection(myFilt, pLab);
 
-  if(E.length) h+='<div class="note tip">Tap any date, month, market, model, or khaiwala row below to inspect those bets.</div>';
-  h+=MINI_META.map(function(c){ return miniBlock(H, c); }).join('');
+  if(myFilt.length) h+='<div class="note tip">All breakdowns below follow your Master Filter ('+esc(pLab)+'). Tap any row to inspect those exact bets.</div>';
+  var MINI_CFGS = [
+    { key:'day', title:'LAST 15 ACTIVE DAYS', cols:['Date','Bet','Won','Net'] },
+    { key:'mon', title:'BY MONTH', cols:['Month','Bet','Net','ROI'] },
+    { key:'mkt', title:'BY MARKET', cols:['Market','Bet','Net','ROI'] },
+    { key:'mod', title:'BY MODEL', cols:['Model','Bet','Net','ROI'] },
+    { key:'kw',  title:'BY KHAIWALA', cols:['Khaiwala','Bet','Net','ROI'] }
+  ];
+  h+=MINI_CFGS.map(function(c){ return saarGroupBlock(myFilt, c); }).join('');
 
-  var Dd=(HK.pb&&HK.pb.length)?hkSaarDd():rowsOf('Dashboard'), iT=findRow(Dd, function(r){ return cell(r,0).indexOf('Total bet')===0; });
-  if(iT>=0 && Dd[iT+1]){
-    var dh=Dd[iT], dv=Dd[iT+1]; function dvv(lab){ var j=dh.indexOf(lab); return j<0?'':cell(dv,j); }
-    var np=dvv('NET PROFIT'), spark='', Dl=rowsOf('Daily');
-    if(Dl.length>2 && cell(Dl[0],0)==='Date'){
-      var c=Dl[0].indexOf('Cumulative net'), pts=[];
-      for(var i=1;i<Dl.length;i++){ if(cell(Dl[i],0)) pts.push({d:cell(Dl[i],0), c:num(cell(Dl[i],c))}); }
-      if(c>=0 && pts.length>1){
-        var mn=Math.min.apply(null, pts.map(function(p){return p.c;}).concat([0])), mx=Math.max.apply(null, pts.map(function(p){return p.c;}).concat([0])), W=300, Hh=60, rg=(mx-mn)||1;
-        var poly=pts.map(function(p,i){ return (i*(W/(pts.length-1))).toFixed(1)+','+(Hh-4-((p.c-mn)/rg)*(Hh-8)).toFixed(1); }).join(' '), zy=(Hh-4-((0-mn)/rg)*(Hh-8)).toFixed(1);
-        spark='<svg class="sp" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none"><line x1="0" y1="'+zy+'" x2="'+W+'" y2="'+zy+'" stroke="#334155" stroke-width="1" stroke-dasharray="3 3"/><polyline points="'+poly+'" fill="none" stroke="#34d399" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
-          +'<div class="note">Cumulative profit line: '+esc(pts[0].d)+' to '+esc(pts[pts.length-1].d)+'. Daily log in &#8220;Daily&#8221; tab.</div>';
-      }
+  if(L.length){
+    var ledFilt = L.filter(function(b){ return saarPass(b, true); });
+    var ls={b:0,h:0,l:0,j:0,c:0,n:0}, byDay=Object.create(null);
+    ledFilt.forEach(function(b){
+      ls.b++; ls.l+=b.ml; ls.j+=b.mj; ls.c+=b.mc; ls.n+=b.mn;
+      if(b.res==='Haan'||b.mj>0) ls.h++;
+      if(b.t!==null){ if(!byDay[b.t]) byDay[b.t]={t:b.t, d:b.d, n:0}; byDay[b.t].n+=b.mn; }
+    });
+    var daysArr=Object.keys(byDay).map(function(k){ return byDay[k]; }).sort(function(a,b){ return a.t-b.t; });
+    var cum=0, pts=daysArr.map(function(x){ cum+=x.n; return {d:x.d, c:cum}; }), spark='';
+    if(pts.length>1){
+      var mn=Math.min.apply(null, pts.map(function(p){return p.c;}).concat([0])), mx=Math.max.apply(null, pts.map(function(p){return p.c;}).concat([0])), W=300, Hh=60, rg=(mx-mn)||1;
+      var poly=pts.map(function(p,i){ return (i*(W/(pts.length-1))).toFixed(1)+','+(Hh-4-((p.c-mn)/rg)*(Hh-8)).toFixed(1); }).join(' '), zy=(Hh-4-((0-mn)/rg)*(Hh-8)).toFixed(1);
+      spark='<svg class="sp" viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none"><line x1="0" y1="'+zy+'" x2="'+W+'" y2="'+zy+'" stroke="#334155" stroke-width="1" stroke-dasharray="3 3"/><polyline points="'+poly+'" fill="none" stroke="#34d399" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
+        +'<div class="note">Cumulative profit line: '+esc(pts[0].d)+' to '+esc(pts[pts.length-1].d)+'. Daily log in &#8220;Daily&#8221; tab.</div>';
     }
-    h+='<div class="sec">ALL LEDGER SUMMARY</div><div class="card"><h3>All bets from phone (incl. partner share)</h3><div class="mid '+sgn(np)+'" id="k-all">'+esc(np)+'</div>'
-      +'<div class="sub">Staked <b>'+esc(dvv('Total bet (laga)'))+'</b> &bull; Return <b>'+esc(dvv('Return (jeeta)'))+'</b> &bull; Comm <b>'+esc(dvv('Commission'))+'</b><br>ROI <b>'+esc(dvv('ROI'))+'</b> &bull; Hit <b>'+esc(dvv('Hits'))+'</b> / <b>'+esc(dvv('Bets'))+'</b> bets</div>'
-      +spark+'<div class="note">Includes all stakes from your phone (unlike My Net above which shows only your personal Entry rows).</div>'
-      +(ledgerModel() ? '<div style="margin-top:10px"><button class="btn" onclick="go(\'led\')">Filter All Ledger &rarr;</button></div>' : '')+'</div>';
+    h+='<div class="sec">ALL LEDGER SUMMARY</div><div class="card"><h3>All bets from phone &bull; '+esc(pLab)+'</h3><div class="mid '+cls(ls.n)+'" id="k-all">'+esc(rs(ls.n))+'</div>'
+      +'<div class="sub">Staked <b>'+esc(rs(ls.l))+'</b> &bull; Return <b>'+esc(rs(ls.j))+'</b> &bull; Comm <b>'+esc(rs(ls.c))+'</b><br>ROI <b>'+esc(pct(ls.n,ls.l)||'0.0%')+'</b> &bull; Hit <b>'+ls.h+'</b> / <b>'+ls.b+'</b> bets</div>'
+      +spark+'<div class="note">Includes all stakes from your phone (filtered by the same Master Filter above).</div>'
+      +'<div style="margin-top:10px"><button class="btn" onclick="saarJump(\'led\')">Filter All Ledger &rarr;</button></div></div>';
   }
-  if(E.length){
-    var rec=E.slice(-8).reverse();
-    h+='<div class="sec">LATEST '+rec.length+' BETS</div>'+rec.map(function(b){ return '<div class="day"><div>'+esc(b.d)+'</div></div>'+betHtml(b); }).join('')
-      +'<div style="text-align:center;margin-top:10px"><button class="btn" onclick="go(\'bets\')">View all bets &rarr;</button></div>';
+  if(myFilt.length){
+    var rec=myFilt.slice(-8).reverse();
+    h+='<div class="sec">LATEST '+rec.length+' BETS &bull; '+esc(pLab)+'</div>'+rec.map(function(b){ return '<div class="day"><div>'+esc(b.d)+'</div></div>'+betHtml(b, {who:(!isLed && MX.src!=='led')?'M':''}); }).join('')
+      +'<div style="text-align:center;margin-top:10px"><button class="btn" onclick="saarJump()">View all matching bets &rarr;</button></div>';
   }
   return h || '<div class="para">Summary tab is empty.</div>';
 }
