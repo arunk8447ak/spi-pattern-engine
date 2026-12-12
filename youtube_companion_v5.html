@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- V5 page, 12 Dec 2026: SAGE banner par niyam ka record ab asli results se gina jaata hai aur khud update hota hai ("Test ke daur mein" aur "Asli, 17 Sep 2026 se" alag-alag); History tab mein "SAGE niyam: test vs asli". Prediction ka formula / SAGE niyam nahi badle. -->
 <!-- V5 page, 28 Nov 2026 (2): History + Hub ab saajha "asli ginti" hisse se bante hain (V7 jaisa layout); card bhi draw se pehle wali list dikhata hai. Formula (BEST_LOGIC / ypePred) aur SAGE niyam wahi hain jo 16 Sep 2026 se the. -->
 <!-- V5 page, 28 Nov 2026: 210-Day History + Hub ab wahi list ginte hain jo draw se pehle Predictions tab par thi. Prediction ka formula / SAGE niyam nahi badle. -->
 <meta charset="UTF-8"/>
@@ -577,6 +578,8 @@ table.ht tr:hover td{background:rgba(255,255,255,.04)}
   <div class="spd-note">Yahan sirf <b>asli results</b> dikhte hain, aur har din ki <b>wahi list jo draw se pehle card par thi</b> (formula + SAGE niyam). Asli kasauti <b>Jodi Hit Rate</b> hai: 8 number roz, 90x par <b>barabar = 8.9%</b> &mdash; isse neeche ghata. &#9889; = us din SAGE niyam laga (list 5&ndash;10 number ki ho sakti hai; barabar ka hisaab list ke size se hi lagta hai). &lsquo;Any Hit&rsquo; zyadatar ittefaq hota hai, use kamai mat samjho. Jis din market band hota hai (mahine ka aakhri din; Desawar ki 1 tarikh) wo din ginti mein nahi.</div>
   <div class="sechd">Accuracy by Market</div>
   <div class="accrow" id="accrow"></div>
+  <div class="sechd">&#9889; SAGE niyam: test vs asli</div>
+  <div class="dbwrap" id="sage-live" style="padding:12px 14px"></div>
   <div class="sechd">All Markets &mdash; Last 210 Days</div>
   <div class="dbwrap">
     <div class="dbwrap-hd">
@@ -2014,6 +2017,109 @@ function evaluateSAGE(targetMkt, targetDate) {
     return { isActive: false };
 }
 
+// ─── 12 Dec 2026: SAGE niyam ka record ASLI results se (khud update hota hai) ────────────────
+// Pehle card par "OOS: 2/5 hits" dikhta tha: wo niyam ke saath likha hua number tha, kabhi badalta nahi tha.
+// Ab ginti seedhe results se hoti hai:
+//   sageRuleRec(i, from, to): niyam i kitni baar aaya (jab source ka result draw se pehle aa chuka tha) aur kitni baar laga
+//   sageLog(from, to)       : card ke hisaab se, wahi jo History ka ⚡ dikhata hai (har market-din par pehla lagu niyam)
+// Test ka daur = 1 Jan 2025 – 31 Jul 2026 (niyam ke saath likhe zyadatar number isi daur ke data se milte hain);
+// asli = 17 Sep 2026 se (niyam 16 Sep 2026 ko page par aaye). Prediction (evaluateSAGE / ypePred) yahan NAHI badla.
+var SAGE_TEST_FROM = '2025-01-01', SAGE_TEST_TO = '2026-07-31', SAGE_GAP_FROM = '2026-08-01', SAGE_GAP_TO = '2026-09-16', SAGE_LIVE_FROM = '2026-09-17';
+var SAGE_TEST_LBL = 'Jan 2025&ndash;Jul 2026', SAGE_GAP_LBL = '1 Aug&ndash;16 Sep 2026', SAGE_LIVE_LBL = '17 Sep 2026';
+function sageVal(m, d){                 // evaluateSAGE ke getVal jaisa hi
+  if (typeof ACT !== 'undefined' && ACT[m] && ACT[m][d] !== undefined && ACT[m][d] !== null) return ACT[m][d];
+  if (typeof RD !== 'undefined' && RD[m] && RD[m][d] !== undefined) return RD[m][d];
+  if (typeof RECENT !== 'undefined' && RECENT[m] && RECENT[m][d] !== undefined) return RECENT[m][d];
+  return null;
+}
+function sageLagOf(r){ return (r.lag !== undefined) ? r.lag : ((ORDER[r.src] < ORDER[r.tgt]) ? 0 : 1); }
+function sageUsable(r){ return sageLagOf(r) > 0 || ORDER[r.src] < ORDER[r.tgt]; }     // source ka result target ke draw se pehle aata hai?
+function sageClusterOf(r){              // evaluateSAGE wali hi list
+  var cluster = [], k, w;
+  if (r.trans === 'Units') { for (k = 0; k < 10; k++) cluster.push(k * 10 + (r.pred % 10)); }
+  else if (r.trans === 'Tens') {
+    var t = (r.pred < 10) ? r.pred : Math.floor(r.pred / 10); w = (r.window !== undefined) ? r.window : 0;
+    if (w > 0) { for (k = r.pred; k <= r.pred + w && k < 100; k++) cluster.push(k); } else { for (k = 0; k < 10; k++) cluster.push(t * 10 + k); }
+  } else { w = (r.window !== undefined) ? r.window : 2; for (k = r.pred - w; k <= r.pred + w; k++) cluster.push(((k % 100) + 100) % 100); }
+  var uq = []; cluster.forEach(function(n){ if (uq.indexOf(n) < 0) uq.push(n); });
+  return uq.slice(0, 10);
+}
+function sageRuleRec(idx, from, to){    // ek niyam: {h: hit, t: kitni baar aaya, last: aakhri baar}
+  var r = SAGE_RULES[idx], out = {h: 0, t: 0, last: null};
+  if (!r || !sageUsable(r)) return out;
+  var lag = sageLagOf(r), cl = sageClusterOf(r), d = from, end = to || today();
+  while (d <= end) {
+    if (sageVal(r.src, addD(d, -lag)) === r.num && !isMarketClosed(r.tgt, d)) {
+      var a = sageVal(r.tgt, d);
+      if (a !== null && a !== undefined) { var hit = cl.indexOf(+a) >= 0; out.t++; if (hit) out.h++; out.last = {d: d, a: +a, hit: hit}; }
+    }
+    d = addD(d, 1);
+  }
+  return out;
+}
+function sageLog(from, to){             // card ke hisaab se SAGE din: [{d, mk, i (niyam), a (result), hit, n (list ka size)}]
+  var out = [], d = from, end = to || today();
+  while (d <= end) {
+    var back = {};
+    for (var mi = 0; mi < MKS.length; mi++) {
+      var mk = MKS[mi];
+      if (isMarketClosed(mk, d)) continue;
+      var a = sageVal(mk, d);
+      if (a === null || a === undefined) continue;
+      for (var i = 0; i < SAGE_RULES.length; i++) {
+        var r = SAGE_RULES[i];
+        if (r.tgt !== mk || !sageUsable(r)) continue;
+        var lg = sageLagOf(r), sd = back[lg] || (back[lg] = addD(d, -lg));
+        if (sageVal(r.src, sd) === r.num) {
+          var cl = sageClusterOf(r);
+          out.push({d: d, mk: mk, i: i, a: +a, hit: cl.indexOf(+a) >= 0, n: cl.length});
+          break;
+        }
+      }
+    }
+    d = addD(d, 1);
+  }
+  return out;
+}
+function sageSum(log){ var s = {h: 0, t: log.length, e: 0}; log.forEach(function(x){ if (x.hit) s.h++; s.e += x.n / 100; }); return s; }   // e = tukke se ausatan itne hit
+function sageBannerRec(rule, written){  // card ke SAGE banner ki record wali lines
+  var idx = SAGE_RULES.indexOf(rule);
+  var tst = sageRuleRec(idx, SAGE_TEST_FROM, SAGE_TEST_TO), live = sageRuleRec(idx, SAGE_LIVE_FROM), all = sageSum(sageLog(SAGE_LIVE_FROM));
+  var tTxt = tst.h + '/' + tst.t;
+  var note = (written && written !== tTxt) ? ' <span style="color:var(--mut);font-weight:400">(page par likha tha ' + written + ')</span>' : '';
+  return '<div class="sage-rec" style="font-size:10px;color:#fff;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(251,191,36,.35);line-height:1.7">'
+    + '<div>Test ke daur mein (' + SAGE_TEST_LBL + '): <b>' + tTxt + '</b>' + note + '</div>'
+    + '<div>Asli, ' + SAGE_LIVE_LBL + ' se: <b style="color:#fbbf24">' + (live.t ? live.h + '/' + live.t : 'abhi mauka nahi aaya') + '</b>'
+    + (live.last ? ' <span style="color:var(--mut)">(aakhri: ' + fmtS(live.last.d) + ', aaya ' + p2(live.last.a) + (live.last.hit ? ' &#10003;' : ' &#10007;') + ')</span>' : '') + '</div>'
+    + '<div style="color:var(--mut)">Sab SAGE niyam milakar asli: <b style="color:#fff">' + all.t + ' din mein ' + all.h + ' hit</b> (tukke se bhi ~' + all.e.toFixed(1) + ')</div>'
+    + '</div>';
+}
+function renderSageLive(){              // History tab: "SAGE niyam: test vs asli"
+  var el = document.getElementById('sage-live'); if (!el) return;
+  var T = sageSum(sageLog(SAGE_TEST_FROM, SAGE_TEST_TO)), G = sageSum(sageLog(SAGE_GAP_FROM, SAGE_GAP_TO)), liveLog = sageLog(SAGE_LIVE_FROM), L = sageSum(liveLog);
+  function row(lbl, s, hl){
+    return '<tr' + (hl ? ' style="background:rgba(251,191,36,.07)"' : '') + '><td class="l" style="white-space:normal">' + lbl + '</td><td>' + s.t + '</td><td>' + s.h
+      + (s.t ? ' <span style="color:var(--mut)">(' + (s.h / s.t * 100).toFixed(1) + '%)</span>' : '') + '</td><td>' + s.e.toFixed(1) + '</td></tr>';
+  }
+  var seen = {}, ids = [];
+  for (var k = liveLog.length - 1; k >= 0; k--) { if (!seen[liveLog[k].i]) { seen[liveLog[k].i] = 1; ids.push(liveLog[k].i); } }
+  var rr = ids.map(function(i){
+    var r = SAGE_RULES[i], t = sageRuleRec(i, SAGE_TEST_FROM, SAGE_TEST_TO), l = sageRuleRec(i, SAGE_LIVE_FROM);
+    return '<tr><td class="l" style="white-space:normal;font-weight:500">' + r.desc + '</td><td>' + t.h + '/' + t.t + '</td><td style="color:#fbbf24;font-weight:700">' + l.h + '/' + l.t + '</td><td>'
+      + (l.last ? fmtS(l.last.d) + ' &bull; ' + p2(l.last.a) + (l.last.hit ? ' <span style="color:var(--ok)">&#10003;</span>' : ' <span style="color:var(--err)">&#10007;</span>') : '&mdash;') + '</td></tr>';
+  }).join('');
+  el.innerHTML = '<div style="overflow-x:auto"><table class="sh-table"><thead><tr><th class="l">Daur</th><th>SAGE din</th><th>Hit</th><th>Tukke se</th></tr></thead><tbody>'
+    + row('Test ka daur (' + SAGE_TEST_LBL + ')', T)
+    + row('Test ke baad, page par aane se pehle (' + SAGE_GAP_LBL + ')', G)
+    + row('<b style="color:#fbbf24">Asli: page par aane ke baad (' + SAGE_LIVE_LBL + ' se)</b>', L, true)
+    + '</tbody></table></div>'
+    + '<div style="font-size:10.5px;color:var(--mut);line-height:1.6;margin-top:9px"><b style="color:var(--txt)">SAGE din</b> = jis market-din card par SAGE niyam ki list thi (&#9889;). '
+    + '<b style="color:var(--txt)">Tukke se</b> = utne hi number yun hi lagane par ausatan itne hit. Test ke daur mein achha dikhna tay tha, kyunki niyam usi data se chune gaye; '
+    + 'asli parakh uske baad ki do line hain. Ye ginti har naye result ke saath khud badalti hai.</div>'
+    + (ids.length ? '<details style="margin-top:9px"><summary style="cursor:pointer;font-size:11px;color:var(--des);font-weight:600">Har niyam ka hisaab (' + SAGE_LIVE_LBL + ' ke baad ' + ids.length + ' niyam aaye)</summary>'
+      + '<div style="overflow-x:auto;margin-top:8px"><table class="sh-table"><thead><tr><th class="l">Niyam</th><th>Test daur</th><th>Asli</th><th>Aakhri baar</th></tr></thead><tbody>' + rr + '</tbody></table></div></details>' : '');
+}
+
 function ypePred(mkt,tdate){
   var sageRes = evaluateSAGE(mkt,tdate);
   if(sageRes && sageRes.isActive){
@@ -2339,14 +2445,13 @@ function renderCard(m){
         var hitsDisp = (sageRule.testHits !== undefined && sageRule.testTotal !== undefined)
           ? sageRule.testHits + '/' + sageRule.testTotal
           : '';
-        var hitsColor = (sageRule.testHits / sageRule.testTotal) >= 0.5 ? '#22c55e' : '#f59e0b';
         sageBanner = '<div style="background:linear-gradient(135deg,rgba(251,191,36,.22),rgba(245,158,11,.08));border:1.5px solid #fbbf24;border-radius:11px;padding:11px 14px;margin-bottom:12px;display:flex;align-items:center;gap:10px;box-shadow:0 0 15px rgba(251,191,36,.2)">'
           + '<div style="font-size:24px;color:#fbbf24">&#9889;</div>'
           + '<div style="flex:1;">'
           + '<div style="font-family:Orbitron,monospace;font-size:11px;font-weight:900;color:#fbbf24;letter-spacing:1.5px">&#9889; SAGE RULE ACTIVE TODAY!</div>'
-          + '<div style="font-size:10px;color:#fff;margin-top:2px;font-weight:600">' + pred.sage.badgeText + '</div>'
-          + '<div style="font-size:9px;color:var(--mut);margin-top:3px">Triggered by ' + pred.sage.rule.src + '=' + (pred.sage.rule.num < 10 ? '0' : '') + pred.sage.rule.num + ' &nbsp;|&nbsp; Target: ' + pred.sage.rule.trans
-          + (hitsDisp ? ' &nbsp;|&nbsp; <span style="font-weight:700;color:' + hitsColor + '">OOS: ' + hitsDisp + ' hits</span>' : '') + '</div>'
+          + '<div style="font-size:10px;color:#fff;margin-top:2px;font-weight:600">SAGE MODE &mdash; ' + sageRule.desc + '</div>'
+          + '<div style="font-size:9px;color:var(--mut);margin-top:3px">Triggered by ' + pred.sage.rule.src + '=' + (pred.sage.rule.num < 10 ? '0' : '') + pred.sage.rule.num + ' &nbsp;|&nbsp; Target: ' + pred.sage.rule.trans + '</div>'
+          + sageBannerRec(sageRule, hitsDisp)
           + '</div>'
           + '</div>';
       }
@@ -3199,6 +3304,7 @@ function renderDash(){
       +'<td style="color:var(--mut)">'+s.n+'</td>'
       +'<td class="'+jc+'">'+jp+'%</td><td style="color:var(--mut)">'+ap+'%</td></tr>';
   }).join(''));
+  try { renderSageLive(); } catch (e) { dbg('SAGE record: ' + (e && e.message)); }
 }
 
 // ─── CSV (wahi 210 din, wahi list jo draw se pehle thi, sirf asli result) ─────
