@@ -1,9 +1,9 @@
 {
-  "version": "7.6",
-  "updated": "2026-12-10",
+  "version": "7.7",
+  "updated": "2026-12-12",
   "payout": 90,
   "commission_pct": 5,
-  "note": "V7.6 plan (10 Dec 2026). Gali wahi (rank 2-8, tarikh, thanda 14d). Desawar (10 Dec se): + cold(21d) + kal ke number ka palti (~8 jodi). Shree Ganesh (10 Dec se): + score<=0 bharti drop + cold(21d) (~5.3 jodi). Faridabad (10 Dec se ON, test stake): tarikh + aaj ka Desawar bahar + cold(7d) (~4.6 jodi). Ghaziabad: band (ROI0 +0.6%, koi number-cut kaam nahi karta).",
+  "note": "V7.7 plan (12 Dec 2026). V7.6 ke sab niyam wahi, aur 13 Dec 2026 se teen TRIAL niyam: (1) Desawar ki list se gol number (10, 20 ... 00) hatao; (2) Shree Ganesh ki list se wo number hatao jisme aaj ke Desawar ka koi ank ho; (3) Shree Ganesh Sunday ko skip. Teeno ka maqsad stake kam karna hai, profit badhana nahi. 1 Jan 2027 ke retrain par dobara jaanch.",
   "markets": {
     "Gali": {
       "play": true,
@@ -23,7 +23,7 @@
         "stake": 150
       },
       "count": 10,
-      "note": "10 Dec 2026 (V7.6) se: tarikh + kal ka palti + cold(21d) lagu (~8 jodi; 2015-26 ROI0 +28% / ROI5 +35%). Thanda/garam din aur Jul/Nov/Jan, Apr/Oct niyam pehle jaise."
+      "note": "10 Dec 2026 (V7.6) se: tarikh + kal ka palti + cold(21d) lagu (~8 jodi; 2015-26 ROI0 +28% / ROI5 +35%). Thanda/garam din aur Jul/Nov/Jan, Apr/Oct niyam pehle jaise. 13 Dec 2026 (V7.7 trial) se gol number (10, 20 ... 00) bhi hatte hain (2015-26 mein list ke 3,280 gol number mein 28 aaye = 0.85%; stake ~10% kam). 12 Dec ki sakht jaanch: thanda niyam stake ghatata hai, profit nahi badhata."
     },
     "Ghaziabad": {
       "play": false,
@@ -39,7 +39,7 @@
       "haruf": null,
       "count": 8,
       "from": "2026-12-10",
-      "note": "Faridabad (10 Dec 2026 se ON): tarikh + aaj ka Desawar bahar ank + cold(7d) (~4.6 jodi). 2015-26 ROI0 +19.8% / ROI5 +26.1% (2023-26 +15.0% ROI0); chhote barabar stake par test."
+      "note": "Faridabad (10 Dec 2026 se ON): tarikh + aaj ka Desawar bahar ank + cold(7d) (~4.6 jodi). 2015-26 ROI0 +19.8% / ROI5 +26.1% (2023-26 +15.0% ROI0); chhote barabar stake par test. 12 Dec ki sakht jaanch: thanda niyam stake ghatata hai, profit nahi badhata."
     },
     "Shree Ganesh": {
       "play": true,
@@ -51,7 +51,7 @@
       },
       "count": 8,
       "from": "2026-11-28",
-      "note": "10 Dec 2026 (V7.6) se: score<=0 bharti drop + cold(21d) (~5.3 jodi; 2020-26 ROI0 +24.4% / ROI5 +30.9%). Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi."
+      "note": "10 Dec 2026 (V7.6) se: score<=0 bharti drop + cold(21d) (~5.3 jodi; 2020-26 ROI0 +24.4% / ROI5 +30.9%). Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi. 13 Dec 2026 (V7.7 trial) se: aaj ke Desawar ka koi ank wale number hatte hain (2020-26: 4,002 mein 42 aaye = 1.05%; stake ~31% kam) aur Sunday skip (2020-26: 1,826 mein 15 aaye = 0.82%)."
     }
   },
   "backup_ladder": [
@@ -247,5 +247,31 @@
     "markets": [
       "Shree Ganesh"
     ]
+  },
+  "round_rule": {
+    "note": "TRIAL (13 Dec 2026 se): Desawar ki list se gol number (10, 20 ... 00) hata do. 2015-26 ki list mein 28 / 3,280 = 0.85% aaye (baaki list 1.49%, barabari 1.11%); Desawar ke sab result mein gol number 8.8% (tukka 10%). 'from' se pehle ke dino par lagu nahi. 1 Jan 2027 ko dobara jaanch.",
+    "from": "2026-12-13",
+    "markets": [
+      "Desawar"
+    ]
+  },
+  "ds_any_rule": {
+    "note": "TRIAL (13 Dec 2026 se): Shree Ganesh ki list se wo number hata do jiske andar ya bahar mein aaj ke Desawar ka koi ank ho. 2020-26: 42 / 4,002 = 1.05% (baaki 1.54%). Saboot halka (7 saal). Desawar ka result na ho to lagu nahi.",
+    "from": "2026-12-13",
+    "markets": [
+      "Shree Ganesh"
+    ]
+  },
+  "skip_rule": {
+    "note": "TRIAL (13 Dec 2026 se): Shree Ganesh Sunday ko skip. 2020-26 mein Sunday ko list ke 1,826 number mein 15 aaye = 0.82% (7 mein 7 saal list ke ausat se neeche). Saboot halka.",
+    "from": "2026-12-13",
+    "markets": {
+      "Shree Ganesh": {
+        "weekdays": [
+          "Sun"
+        ],
+        "why": "Sunday skip (trial): 7 saal mein Sunday ko list ke 1,826 number mein sirf 15 aaye"
+      }
+    }
   }
 }

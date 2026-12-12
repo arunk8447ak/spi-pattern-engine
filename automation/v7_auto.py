@@ -380,6 +380,24 @@ def ds_digit_drop(plan, T, rd, eng=None):
     return drop
 
 
+def round_drop(plan, T, rd):
+    """Gol numbers (10, 20 ... 00) removed by plan['round_rule'] (V7.7 trial, 13 Dec 2026 se)."""
+    rr = (plan or {}).get("round_rule") or {}
+    if not rr or rd is None or (rr.get("from") and rd.isoformat() < rr["from"]) or T not in (rr.get("markets") or []):
+        return set()
+    return {n for n in range(100) if n % 10 == 0}
+
+
+def skip_rule(plan, T, rd):
+    """-> reason text if plan['skip_rule'] says: skip market T on rd (V7.7 trial), else None."""
+    sr = (plan or {}).get("skip_rule") or {}
+    if not sr or rd is None or (sr.get("from") and rd.isoformat() < sr["from"]):
+        return None
+    c = (sr.get("markets") or {}).get(T) or {}
+    dn = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][rd.weekday()]
+    return (c.get("why") or (dn + " skip")) if dn in (c.get("weekdays") or []) else None
+
+
 def cold_cfg(plan, T, rd):
     """Effective cold config (days, sources) for market T on rd (supports V7.6 per-market by_market)."""
     cr = (plan or {}).get("cold_rule") or {}
@@ -431,7 +449,7 @@ def cold_seen(plan, T, rd, eng):
 def plan_nums(p, slate12, plan=None, T=None, rd=None, eng=None):
     skip = set(p.get("skip_ranks") or [])
     dd = set(date_drop(plan, T, rd, eng)) if plan is not None and T else set()
-    dsd = ds_digit_drop(plan, T, rd, eng) if plan is not None and T else set()
+    dsd = (ds_digit_drop(plan, T, rd, eng) | round_drop(plan, T, rd)) if plan is not None and T else set()
     seen = cold_seen(plan, T, rd, eng) if plan is not None and T else None
     return [n for i, n in enumerate(slate12[:plan_count(p)]) if (i + 1) not in skip and n not in dd and n not in dsd and (seen is None or n in seen)]
 
@@ -439,7 +457,7 @@ def plan_nums(p, slate12, plan=None, T=None, rd=None, eng=None):
 def plan_dropped(p, slate12, plan, T, rd, eng):
     """-> (numbers removed by date/ds_digit rule, numbers removed as thanda), in list order."""
     raw = plan_nums(p, slate12)
-    dd = set(date_drop(plan, T, rd, eng)) | ds_digit_drop(plan, T, rd, eng)
+    dd = set(date_drop(plan, T, rd, eng)) | ds_digit_drop(plan, T, rd, eng) | round_drop(plan, T, rd)
     keep = plan_nums(p, slate12, plan, T, rd, eng)
     return [n for n in raw if n in dd], [n for n in raw if n not in dd and n not in keep]
 
@@ -460,6 +478,9 @@ def stake_mult(eng, plan, T, rd):
     """-> (mult, why list, skip?) for market T on result-date rd: weekday x month x cool-down, capped. Jodi only; haruf flat."""
     cal = plan.get("calendar") or {}
     mult, why, skip = 1.0, [], False
+    sk = skip_rule(plan, T, rd)
+    if sk:
+        skip = True; why.append(sk)
     if not cal:
         return mult, why, skip
     wm = ((cal.get("weekday_mult") or {}).get(T) or {}).get(DN[rd.weekday()])
@@ -812,7 +833,7 @@ def plan_messages(now, eng, plan, state, mismatch, conflicts, web_ok, mode):
                 keys.append(f"res:{pm}:{pd}")
             dropped, thanda = plan_dropped(p, slate8, plan, T, td, eng)
             if dropped:
-                info.append("📅 " + " ".join(f"{n:02d}" for n in dropped) + " list se hataya (tarikh / kal ke number ka palti - operator ise kam kholta hai)")
+                info.append("📅 " + " ".join(f"{n:02d}" for n in dropped) + " list se hataya (tarikh / kal ke number ka palti / gol number - operator ise kam kholta hai)")
             if thanda:
                 cw = (cold_cfg(plan, T, td) or (14,))[0]
                 info.append("❄ " + " ".join(f"{n:02d}" for n in thanda) + f" thanda ({cw} din se kisi market mein nahi aaya) - list se hataya")
