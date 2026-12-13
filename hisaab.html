@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#070913">
 <title>Kairos Ledger</title>
 <!-- Encrypted Account Viewer & Live Phone Bet Merger (AES-256-GCM + PBKDF2-SHA256) -->
+<!-- 13 Dec 2026: Dashboard tab (default): net / ROI, month calendar, daily stake vs net, signals, Market x Model report, scoreboards. -->
 <style>
 :root{--bg:#070913;--card:#0f172a;--card2:#0b1222;--border:#1e293b;--primary:#3b82f6;--gold:#f59e0b;--green:#34d399;--red:#f87171;--text:#f8fafc;--muted:#94a3b8}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -119,6 +120,152 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}.mflt{background:var(
 .tw tr.ds-brk td{border-top:2px solid #334155}
 #mat-sumtbl td.h{white-space:normal;line-height:1.25;max-width:115px}
 #mat-sumtbl td{padding:6px 7px}
+/* ── 13 Dec 2026: Dashboard tab + refreshed look (same class names as before; only cosmetics for the old tabs) ── */
+:root{--bg:#060914;--card:#0e1629;--card2:#0a1120;--border:#1d2942;--line:rgba(148,163,184,.16);--primary:#4f8cff;--gold:#f5b942;--green:#34d399;--red:#fb7185;--text:#f4f7fb;--muted:#8fa0b8;--violet:#a78bfa}
+body{background:radial-gradient(1100px 560px at 88% -8%,rgba(79,140,255,.11),transparent 60%),radial-gradient(900px 520px at -12% 6%,rgba(167,139,250,.09),transparent 55%),var(--bg);background-attachment:fixed;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px}
+.top .ttl{font-size:16px;letter-spacing:2px}
+.tabs{background:linear-gradient(180deg,rgba(6,9,20,.97),rgba(6,9,20,.86));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);padding:6px 0 8px;margin-bottom:6px}
+.tabs.tabs2{position:static;background:none;padding:0 0 8px;margin-bottom:6px;flex-wrap:wrap}
+.tab{background:rgba(255,255,255,.035);border-color:var(--line);transition:background .15s,border-color .15s,color .15s}
+.tab.on{background:linear-gradient(135deg,rgba(79,140,255,.30),rgba(167,139,250,.22));border-color:rgba(125,165,255,.75);color:#fff;box-shadow:0 4px 18px rgba(79,140,255,.18)}
+.tab.more{border-style:dashed}
+.tab.more.on2{color:#cbd5e1;border-color:rgba(148,163,184,.5)}
+.tabs2 .tab{font-size:11.5px;padding:5px 11px}
+.card,.bet,.sum,.mflt{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.015));border-color:var(--line)}
+.tw{border-color:var(--line)}
+td.h{letter-spacing:.3px}
+/* dashboard */
+.db{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.db>*{min-width:0}
+.db-c{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:18px;padding:15px 15px 14px;position:relative;overflow:hidden}
+.db-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.db-t{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#c3cfdf}
+.db-x{font-size:11px;color:var(--muted);font-weight:400}
+.db-num{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;white-space:nowrap}
+.db-per{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.db-nav{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#dbe4f0;font-size:18px;line-height:1;cursor:pointer;font-family:inherit}
+.db-nav:disabled{opacity:.3;cursor:default}
+.db-perl{flex:1 1 150px;min-width:0}
+.db-pert{font-size:19px;font-weight:800;letter-spacing:-.2px}
+.db-seg{display:flex;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:11px;padding:3px}
+.db-seg button{border:none;background:none;color:var(--muted);font:600 11.5px/1 inherit;font-family:inherit;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.db-seg button.on{background:rgba(79,140,255,.25);color:#fff}
+.db-hero{background:radial-gradient(520px 220px at 100% 0,rgba(79,140,255,.20),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
+.db-hero.up{background:radial-gradient(520px 220px at 100% 0,rgba(52,211,153,.20),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
+.db-hero.dn{background:radial-gradient(520px 220px at 100% 0,rgba(251,113,133,.20),transparent 62%),linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015))}
+.db-heron{font:800 40px/1.05 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-1.5px;margin:2px 0 10px}
+.db-chips{display:flex;flex-wrap:wrap;gap:6px}
+.db-chip{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#dbe4f0;white-space:nowrap}
+.db-chip.pos{background:rgba(52,211,153,.14);border-color:rgba(52,211,153,.4);color:#6ee7b7}
+.db-chip.neg{background:rgba(251,113,133,.13);border-color:rgba(251,113,133,.4);color:#fda4af}
+.db-chip.amb{background:rgba(245,185,66,.13);border-color:rgba(245,185,66,.45);color:#fcd34d}
+svg.db-spark{display:block;width:100%;height:74px;margin:12px 0 6px}
+.db-foot{font-size:11.5px;color:var(--muted);line-height:1.55}
+.db-foot b{color:#dbe4f0;font-weight:600}
+.db-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.db-k{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:16px;padding:13px 13px 12px;min-width:0}
+.db-kl{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.db-kv{font:800 21px/1.15 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-ks{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.45}
+.db-ks b{color:#dbe4f0;font-weight:600}
+/* calendar */
+.db-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.db-wd{font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748b;text-align:center;padding-bottom:2px}
+.db-day{position:relative;min-height:50px;border-radius:10px;border:1px solid rgba(148,163,184,.12);background:rgba(255,255,255,.025);color:var(--text);font-family:inherit;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;cursor:pointer;min-width:0}
+.db-day.off{border:none;background:none;cursor:default}
+.db-day.nb{cursor:default;color:#475569}
+.db-day .dn{font-size:10px;font-weight:700;color:#aebbd0;line-height:1.1;align-self:flex-start;padding-left:4px}
+.db-day.nb .dn{color:#475569}
+.db-day .dv{font:800 11.5px/1.1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.4px;color:#fff;white-space:nowrap}
+.db-day .hd{display:flex;gap:2px;height:5px;align-items:center;justify-content:center}
+.db-day .hd i{width:4.5px;height:4.5px;border-radius:50%;background:#fde68a;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.db-day.td{box-shadow:inset 0 0 0 1.5px rgba(125,165,255,.9)}
+.db-day.pd{border-style:dashed;border-color:rgba(245,185,66,.8)}
+.db-day.on{outline:2px solid #fff;outline-offset:1px}
+.db-leg{display:flex;flex-wrap:wrap;gap:10px;margin-top:9px;font-size:10.5px;color:var(--muted);align-items:center}
+.db-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.db-hint{font-size:11.5px;color:var(--muted);margin-top:10px}
+.db-dp{margin-top:11px;padding-top:11px;border-top:1px dashed rgba(148,163,184,.25)}
+.db-dph{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;margin-bottom:2px}
+.db-br{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(148,163,184,.1);font-size:12.5px}
+.db-br:last-of-type{border-bottom:none}
+.db-brn{min-width:0;font-weight:600}
+/* charts */
+.db-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.db-bars{display:flex;align-items:stretch;gap:3px;height:200px}
+.db-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-radius:6px}
+.db-col.has{cursor:pointer}
+.db-col.on{background:rgba(79,140,255,.16)}
+.db-plot{flex:1 1 auto;position:relative;min-height:0}
+.db-plot::before{content:"";position:absolute;left:-2px;right:-2px;top:var(--z);border-top:1px solid rgba(148,163,184,.45)}
+.db-plot i{position:absolute;display:block;border-radius:3px}
+.db-plot i.st{left:14%;right:14%;bottom:calc(100% - var(--z));background:rgba(148,163,184,.26)}
+.db-plot i.nt{left:30%;right:30%}
+.db-plot i.nt.pos{bottom:calc(100% - var(--z));background:linear-gradient(180deg,#6ee7b7,#10b981)}
+.db-plot i.nt.neg{top:var(--z);background:linear-gradient(180deg,#fb7185,#e11d48)}
+.db-col .lb{flex:0 0 16px;font:9px/16px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#64748b;text-align:center;white-space:nowrap;overflow:visible}
+/* signals */
+.db-sigs{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.db-sig{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.12);border-left:3px solid #64748b;border-radius:12px;padding:10px 11px;min-width:0}
+.db-sig.pos{border-left-color:var(--green)}.db-sig.neg{border-left-color:var(--red)}.db-sig.amb{border-left-color:var(--gold)}.db-sig.inf{border-left-color:var(--primary)}
+.db-sig[onclick]{cursor:pointer}
+.db-sgi{flex:0 0 auto;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;background:rgba(148,163,184,.15);color:#cbd5e1}
+.db-sig.pos .db-sgi{background:rgba(52,211,153,.16);color:#6ee7b7}.db-sig.neg .db-sgi{background:rgba(251,113,133,.16);color:#fda4af}.db-sig.amb .db-sgi{background:rgba(245,185,66,.16);color:#fcd34d}.db-sig.inf .db-sgi{background:rgba(79,140,255,.18);color:#93c5fd}
+.db-sgt{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.db-sgb{font-size:12.5px;line-height:1.5;color:#e2e8f0}
+.db-sgb b{color:#fff}
+/* report table */
+.db-rep{margin:0;background:rgba(8,13,26,.7)}
+.db-rep table{width:100%;min-width:760px}
+.db-rep td.h{white-space:normal;line-height:1.25;vertical-align:bottom;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:#9fb2cc;background:rgba(79,140,255,.08)}
+.db-rep td.h.r{text-align:right;max-width:96px}
+.db-rep td{padding:7px 9px}
+.db-rep tr.db-mk td{background:#111c33;background:color-mix(in srgb,var(--mc) 13%,#0a1120);border-top:1px solid rgba(148,163,184,.3);border-top:1px solid color-mix(in srgb,var(--mc) 45%,transparent);font-weight:800;font-size:12.5px;color:#fff;box-shadow:inset 3px 0 0 var(--mc);padding:8px 9px}
+.db-mkh{position:sticky;left:12px;display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
+.db-mkh .db-x{font-weight:500}
+.db-rep tr.db-rr td{background:#0a1120;background:color-mix(in srgb,var(--mc,#64748b) 5%,#0a1120)}
+.db-rep tr.db-rr{cursor:pointer}
+.db-rep tr.db-rr td.st{box-shadow:inset 3px 0 0 var(--mc,#64748b),1px 0 0 rgba(30,41,59,.9);padding-left:16px;font-weight:700}
+.db-rep tr.mxtot td{background:#101b33;font-size:12.5px}
+.db-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mc,#64748b);margin-right:7px;vertical-align:1px}
+.db-mkh .db-dot{margin-right:0;align-self:center}
+@media (max-width:480px){ .top .bt{display:none} .top .ttl{font-size:15px;letter-spacing:1.5px} }
+/* scoreboards */
+.db-bdr{padding:10px 0;border-bottom:1px solid rgba(148,163,184,.1);cursor:pointer}
+.db-bdr:first-child{padding-top:2px}
+.db-bdr:last-child{border-bottom:none;padding-bottom:2px}
+.db-bd1{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+.db-bdn{font-weight:700;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-tag{font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px}
+.db-bar{height:5px;border-radius:99px;background:rgba(148,163,184,.12);margin:7px 0 6px;overflow:hidden}
+.db-bar i{display:block;height:100%;border-radius:99px}
+.db-bar i.pos{background:linear-gradient(90deg,#10b981,#34d399)}.db-bar i.neg{background:linear-gradient(90deg,#f43f5e,#fb7185)}
+.db-bd2{font-size:11.5px;color:var(--muted)}
+.db-bd3{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap}
+.db-form{display:inline-flex;gap:3px;align-items:center}
+.db-form i{width:7px;height:7px;border-radius:50%;background:rgba(251,113,133,.55)}
+.db-form i.w{background:#34d399;box-shadow:0 0 0 2px rgba(52,211,153,.22)}.db-form i.p{background:#fbbf24}
+/* months list (all time) */
+.db-mo{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(148,163,184,.1);cursor:pointer}
+.db-mo:last-child{border-bottom:none}
+.db-mol{flex:0 0 76px;font-weight:700;font-size:13px}
+.db-mob{flex:1 1 auto}
+.db-mon{flex:0 0 auto;text-align:right}
+.db-stack{display:grid;gap:12px;align-content:start}
+@media (min-width:560px){ .db-kpis{grid-template-columns:repeat(4,1fr)} .db-sigs{grid-template-columns:1fr 1fr} }
+@media (min-width:900px){
+  .db{grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}
+  .db-s12{grid-column:span 12}.db-s7{grid-column:span 7}.db-s5{grid-column:span 5}.db-s6{grid-column:span 6}.db-s4{grid-column:span 4}.db-s8{grid-column:span 8}
+  .db-kpis{grid-template-columns:1fr 1fr;align-content:stretch}
+  .db-k{display:flex;flex-direction:column;justify-content:center}
+  .db-heron{font-size:46px}
+  .db-day{min-height:58px}
+  .db-day .dv{font-size:12.5px}
+  .db-bars{height:262px;gap:5px}
+  .db-stack{gap:14px}
+  .db-nat,.db-stack{align-self:start}
+}
 </style>
 </head>
 <body>
@@ -126,8 +273,8 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}.mflt{background:var(
   <div class="top">
     <a class="btn plain" href="index.html">&#8592; Portal</a>
     <div class="ttl">KAIROS LEDGER</div>
-    <button class="btn plain" id="b-ref" onclick="hkRefresh()" hidden>&#8635; Refresh</button>
-    <button class="btn plain" id="b-lock" onclick="hkLock()" hidden>&#128274; Lock</button>
+    <button class="btn plain" id="b-ref" onclick="hkRefresh()" hidden title="Refresh">&#8635;<span class="bt"> Refresh</span></button>
+    <button class="btn plain" id="b-lock" onclick="hkLock()" hidden title="Lock">&#128274;<span class="bt"> Lock</span></button>
   </div>
 
   <div class="lock" id="lock">
@@ -143,6 +290,7 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}.mflt{background:var(
   <div id="app" hidden>
     <div class="meta" id="meta"></div>
     <div class="tabs" id="tabs"></div>
+    <div class="tabs tabs2" id="tabs2" hidden></div>
     <div id="view"></div>
     <div class="foot">Encrypted copy of your Google Sheet + live phone bets.<br>Use &#8220;Sync to Sheet&#8221; when you want phone bets written back to the Sheet.</div>
   </div>
@@ -150,7 +298,7 @@ svg.sp{width:100%;height:64px;display:block;margin-top:8px}.mflt{background:var(
 
 <script>
 "use strict";
-var HK = { env:null, fresh:true, data:null, by:{}, P:'', tab:'saar', today:0, betsEnv:null, betsPlain:null, kwRates:{}, spiRes:null, pb:[] };
+var HK = { env:null, fresh:true, data:null, by:{}, P:'', tab:'dash', more:false, today:0, betsEnv:null, betsPlain:null, kwRates:{}, spiRes:null, pb:[] };
 var XD = {}, TF = {}, MX = { src:'bets', yr:'all', mon:'all', from:'', to:'', mkt:'all', mod:'all', kw:'all', met:'both' };
 var LS_KEY = 'HK_KEY_V1', LS_ENV = 'HK_ENV_V1', LS_BENV = 'HK_BETS_ENV_V1';
 function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
@@ -246,17 +394,17 @@ function hkUnlock(){
     .then(function(){ $('b-go').disabled=false; });
 }
 function hkLock(){
-  lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; MX={src:'bets',yr:'all',mon:'__cur__',from:'',to:'',mkt:'all',mod:'all',kw:'all',met:'both'}; MX.mon='all'; MAT={src:'bets',yr:'all',mon:'__cur__',kw:'all',met:'both'};
+  lsDel(LS_KEY); ssDel(LS_KEY); HK.data=null; HK.by={}; HK.P=''; HK.betsPlain=null; HK.pb=[]; HK.kwRates={}; XD={}; TF={}; MX={src:'bets',yr:'all',mon:'__cur__',from:'',to:'',mkt:'all',mod:'all',kw:'all',met:'both'}; MX.mon='all'; MAT={src:'bets',yr:'all',mon:'__cur__',kw:'all',met:'both'}; DB={mon:'__cur__',day:null}; HK.more=false;
   $('view').innerHTML=''; $('meta').innerHTML=''; showLock('Locked. Enter password to unlock.', true);
 }
 function toast(t){ var o=document.querySelector('.toast'); if(o) o.remove(); var d=document.createElement('div'); d.className='toast'; d.textContent=t; document.body.appendChild(d); setTimeout(function(){ if(d.parentNode) d.remove(); }, 2600); }
 function hkRefresh(){
   var k = HK.env ? hkCachedKey(HK.env) : null, old = HK.env ? HK.env.ct : null, oldB = HK.betsEnv ? HK.betsEnv.ct : null;
   return Promise.all([hkFetchEnv(), hkFetchBetsEnv(), hkFetchSpiRes()]).then(function(all){
-    var r=all[0], be=all[1], sr=all[2]; HK.betsEnv=be; if(sr) HK.spiRes=sr;
+    var r=all[0], be=all[1], sr=all[2], resCh=!!(sr && JSON.stringify(sr)!==JSON.stringify(HK.spiRes)); HK.betsEnv=be; if(sr) HK.spiRes=sr;
     if(!r.fresh){ toast('Offline; showing saved copy'); HK.fresh=false; renderMeta(); return; }
     HK.fresh=true;
-    if(r.env.ct===old && (!be || be.ct===oldB)){ HK.env=r.env; renderMeta(); toast('Already up to date'); return; }
+    if(r.env.ct===old && (!be || be.ct===oldB)){ HK.env=r.env; if(resCh && k && HK.data){ return hkOpenBets(k).then(function(){ if(HK.data){ hkShow(HK.data); toast('Results updated'); } }); } renderMeta(); toast('Already up to date'); return; }
     if(!k || r.env.salt!==HK.env.salt){ HK.env=r.env; hkLock(); lockMsg('Password changed. Please enter the new password.'); return; }
     return hkOpen(r.env, k).then(function(d){ HK.env=r.env; return hkOpenBets(k).then(function(){ hkShow(d); toast('Updated'); }); });
   }).catch(function(){ toast('Could not refresh'); });
@@ -1323,6 +1471,333 @@ function tQ(v){ tS(tName()).q=v; if(TQT) clearTimeout(TQT); TQT=setTimeout(funct
 function tToggle(){ var st=tS(tName()); st.open=!st.open; var e=$('tmore'); if(e) e.hidden=!st.open; var b=$('tbtn'); if(b) b.textContent=tBtnText(tActive(st), st.open); }
 function tClr(){ var n=tName(); TF[n]={q:'', open:tS(n).open, c:{}}; tDraw(); }
 
+// ── Dashboard tab (13 Dec 2026) ────────────────────────────────────────────────────────────────────────
+// One screen for a period (this month by default): net / ROI, month calendar, daily stake vs net, signals,
+// Market x Model report (Total Bet / Received / Profit-Loss / Jodi-Andar-Bahar hits / Commission earned-lost),
+// model / market / khaiwala scoreboards. Reads the same bets as Summary: Entry tab + live phone bets, my stake only.
+// Pending bets count as money spent until the result comes (same rule as Summary).
+var DB = { mon:'__cur__', day:null }, DBR = { std:0.05, by:{} }, DBS = [];
+var DB_COL = ['#22d3ee','#60a5fa','#a78bfa','#94a3b8','#fbbf24','#fb7185'], DB_MODS = ['V7','V5','V3'], DB_MCOL = {V7:'#4f8cff', V5:'#a78bfa', V3:'#f5b942', Other:'#64748b'};
+function dbMine(){
+  return (entryModel()||[]).filter(function(b){ return b.ml>0; }).sort(function(a,b){ return ((a.t===null?1e9:a.t)-(b.t===null?1e9:b.t)) || (a.i-b.i); });
+}
+function dbMonths(D){ return uniq(D.map(bMon)).filter(function(m){ return /^\d{4}-\d{2}$/.test(m); }).sort(); }
+function dbCur(months){
+  if(DB.mon==='all' || !months.length) return 'all';
+  if(DB.mon!=='__cur__' && months.indexOf(DB.mon)>=0) return DB.mon;
+  var cm=monKey(todayNo()); return months.indexOf(cm)>=0 ? cm : months[months.length-1];
+}
+function dbS(n){ return (n>0?'+':'')+rs(n); }
+function dbK(n, sign){
+  var a=Math.abs(n), s;
+  if(a>=100000) s=(a/100000).toFixed(a>=1000000?1:2).replace(/\.?0+$/,'')+'L';
+  else if(a>=1000) s=(a/1000).toFixed(a>=10000?0:1).replace(/\.0$/,'')+'k';
+  else s=String(Math.round(a));
+  return (n<0?'\u2212':((sign&&n>0)?'+':''))+s;
+}
+function dbPl(n, w){ return n+' '+w+(n===1?'':'s'); }
+function dbMod(b){ return DB_MODS.indexOf(b.mod)>=0 ? b.mod : 'Other'; }
+function dbHit(b){ return (b.res==='Haan'||b.mj>0)?1:0; }
+function dbPend(b){ return (b.res!=='Haan'&&b.res!=='Nahi')?1:0; }
+function dbRates(){
+  var S=rowsOf('Settings'), out={std:0, by:{}}, j=-1;
+  var hi=findRow(S, function(r){ for(var q=0;q<r.length;q++){ if(String(r[q]).trim().toUpperCase()==='KHAIWALA'){ j=q; return true; } } return false; });
+  if(hi>=0){ for(var i=hi+1;i<S.length;i++){ var nm=cell(S[i],j).trim(); if(!nm) break; var p=num(cell(S[i],j+1))/100; out.by[nm]=p; if(p>out.std) out.std=p; } }
+  Object.keys(HK.kwRates||{}).forEach(function(k){ var p=Number(HK.kwRates[k])||0; if(out.by[k]===undefined) out.by[k]=p; if(p>out.std) out.std=p; });
+  if(!(out.std>0)) out.std=0.05;
+  return out;
+}
+function dbLost(b){   // commission not earned because this khaiwala pays 0% (unknown / old-sheet rows are not counted)
+  var r=DBR.by[b.kw];
+  if(r===undefined || r>0 || /purani/i.test(b.kw) || !(b.ml>0)) return 0;
+  return Math.round(b.ml*DBR.std);
+}
+function dbNew(){ return {b:0,h:0,l:0,j:0,c:0,n:0,pend:0,pAmt:0,jb:0,jh:0,ab:0,ah:0,bb:0,bh:0,lost:0,lostL:0}; }
+function dbAdd(o,b){
+  var hit=dbHit(b), ls=dbLost(b);
+  o.b++; o.h+=hit; o.l+=b.ml; o.j+=b.mj; o.c+=b.mc; o.n+=b.mn;
+  if(dbPend(b)){ o.pend++; o.pAmt+=b.ml; }
+  if(/andar/i.test(b.khel)){ o.ab++; o.ah+=hit; } else if(/bahar/i.test(b.khel)){ o.bb++; o.bh+=hit; } else { o.jb++; o.jh+=hit; }
+  if(ls>0){ o.lost+=ls; o.lostL+=b.ml; }
+  return o;
+}
+function dbAgg(L){ var o=dbNew(); L.forEach(function(b){ dbAdd(o,b); }); return o; }
+function dbDays(F, cur){   // one row per calendar day: the whole month, or first..last bet day for "All time"
+  var by=Object.create(null), lo=null, hi=null;
+  F.forEach(function(b){ if(b.t===null) return; var o=by[b.t]||(by[b.t]={t:b.t,l:0,n:0,b:0,h:0,pend:0}); o.l+=b.ml; o.n+=b.mn; o.b++; o.h+=dbHit(b); o.pend+=dbPend(b); if(lo===null||b.t<lo) lo=b.t; if(hi===null||b.t>hi) hi=b.t; });
+  var first=lo, last=hi, m=/^(\d{4})-(\d{2})$/.exec(cur), out=[];
+  if(m){ var y=+m[1], mo=+m[2]; first=dayNo(y,mo,1); last=dayNo(mo===12?y+1:y, mo===12?1:mo+1, 1)-1; }
+  if(first===null) return out;
+  for(var t=first;t<=last;t++) out.push(by[t]||{t:t,l:0,n:0,b:0,h:0,pend:0});
+  return out;
+}
+function dbUpto(days){   // charts stop at today (or the last day with a bet): no empty tail in the running month
+  var T=todayNo(), end=-1; days.forEach(function(d,i){ if(d.b>0 || d.t<=T) end=i; });
+  return days.slice(0, end+1);
+}
+function dbFlat(F){      // same total money, one flat stake on every number: what would the net have been?
+  var S=F.filter(function(b){ return !dbPend(b) && num(b.n)>0 && b.ml>0; }), L=0, N=0, act=0, net=0;
+  S.forEach(function(b){ L+=b.ml; N+=num(b.n); act+=b.mn; });
+  if(S.length<10 || !(N>0)) return null;
+  var u=L/N;
+  S.forEach(function(b){ var n=num(b.n); net+=(dbHit(b) ? u*(b.mj*n/b.ml) : 0)+(b.mc/b.ml)*u*n-u*n; });
+  return {u:u, flat:net, act:act, eff:act-net, bets:S.length};
+}
+function dbArea(days, W, H, id){
+  var ds=dbUpto(days); if(ds.length<2) return '';
+  var cum=0, v=[0]; ds.forEach(function(d){ cum+=d.n; v.push(cum); });
+  var mn=Math.min.apply(null,v), mx=Math.max.apply(null,v), rg=(mx-mn)||1, n=v.length-1, pad=6;
+  function X(i){ return i/n*W; } function Y(val){ return pad+(1-(val-mn)/rg)*(H-2*pad); }
+  var line=v.map(function(val,i){ return (i?'L':'M')+X(i).toFixed(1)+' '+Y(val).toFixed(1); }).join(' '), col=cum>=0?'#34d399':'#fb7185', y0=Y(0).toFixed(1);
+  return '<svg class="db-spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".38"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs>'
+    +'<path d="'+line+' L'+W+' '+y0+' L0 '+y0+' Z" fill="url(#'+id+')"/>'
+    +'<line x1="0" y1="'+y0+'" x2="'+W+'" y2="'+y0+'" stroke="rgba(148,163,184,.4)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>'
+    +'<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+}
+function dbBars(days, sel){   // per day: grey = staked (up from the zero line), green / red = net (up / down). Plain HTML so it stretches to any width.
+  var ds=dbUpto(days); if(!ds.length) return '';
+  var n=ds.length, pos=0, neg=0;
+  ds.forEach(function(d){ pos=Math.max(pos, d.n, d.l); neg=Math.max(neg, -d.n); });
+  if(!(pos+neg>0)) return '';
+  var k=100/(pos+neg), z=pos*k, multi=monKey(ds[0].t)!==monKey(ds[n-1].t);
+  var h='<div class="db-scroll"><div class="db-bars" id="db-bars" style="--z:'+z.toFixed(2)+'%'+(n>40?';min-width:'+(n*10)+'px':'')+'">';
+  ds.forEach(function(d){
+    var p=dayParts(d.t), lab=(p.d===1) ? (multi ? MON[p.m-1] : '1') : (((p.d%5===0 && p.d<=25) || (p.d===30 && !multi)) ? p.d : '');
+    h+='<div class="db-col'+(sel===d.t?' on':'')+(d.b?' has':'')+'" data-t="'+d.t+'"'+(d.b?' onclick="dbDay('+d.t+')"':'')+'><div class="db-plot">'
+      +(d.l>0 ? '<i class="st" style="height:'+(d.l*k).toFixed(2)+'%"></i>' : '')
+      +((d.b && d.n>0) ? '<i class="nt pos" style="height:'+Math.max(1.2, d.n*k).toFixed(2)+'%"></i>' : '')
+      +((d.b && d.n<0) ? '<i class="nt neg" style="height:'+Math.max(1.2, -d.n*k).toFixed(2)+'%"></i>' : '')
+      +'</div><span class="lb">'+lab+'</span></div>';
+  });
+  return h+'</div></div>';
+}
+function dbCalendar(days, sel){
+  var mx=0, T=todayNo(); days.forEach(function(d){ if(d.b) mx=Math.max(mx, Math.abs(d.n)); });
+  var lead=(dayParts(days[0].t).w+6)%7, h='<div class="db-cal" id="db-cal">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(w){ return '<div class="db-wd">'+w+'</div>'; }).join('');
+  for(var i=0;i<lead;i++) h+='<div class="db-day off"></div>';
+  days.forEach(function(d){
+    var p=dayParts(d.t), a=(d.b && mx) ? (0.14+0.56*Math.sqrt(Math.abs(d.n)/mx)) : 0;
+    h+='<button type="button" class="db-day'+(d.b?'':' nb')+(d.t===T?' td':'')+(sel===d.t?' on':'')+(d.pend?' pd':'')+'" data-t="'+d.t+'"'
+      +(d.b ? ' style="background:rgba('+(d.n>=0?'52,211,153':'251,113,133')+','+a.toFixed(2)+')" onclick="dbDay('+d.t+')"' : ' disabled')+'>'
+      +'<span class="dn">'+p.d+'</span>'+(d.b ? '<span class="dv">'+dbK(d.n,true)+'</span><span class="hd">'+(d.h ? new Array(Math.min(d.h,4)+1).join('<i></i>') : '')+'</span>' : '')+'</button>';
+  });
+  return h+'</div>';
+}
+function dbDayPanel(F, sel){
+  var L = sel===null ? [] : F.filter(function(b){ return b.t===sel; });
+  if(!L.length) return '<div class="db-hint" id="db-daypanel">Tap a day (calendar or chart) to see that day\u2019s bets.</div>';
+  var a=dbAgg(L), p=dayParts(sel), iso=isoOf(sel);
+  var h='<div class="db-dp" id="db-daypanel"><div class="db-dph"><div><b>'+p.d+' '+MON[p.m-1]+' '+p.y+'</b> <span class="db-x">'+WDN[p.w]+'</span></div><div class="db-num '+cls(a.n)+'">'+dbS(a.n)+'</div></div>'
+    +'<div class="db-x" style="margin-bottom:4px">Staked '+rs(a.l)+' \u00B7 '+dbPl(a.b,'bet')+' \u00B7 '+dbPl(a.h,'hit')+(a.pend?' \u00B7 '+a.pend+' pending':'')+'</div>';
+  h+=L.map(function(b){ var pd=dbPend(b);
+    return '<div class="db-br"><div class="db-brn">'+esc(b.mkt)+' \u00B7 '+esc(b.mod)+(b.khel!=='Jodi'?' \u00B7 '+esc(b.khel):'')+'<span class="db-x"> \u00B7 '+esc(b.n)+' \u00D7 '+esc(b.mr)+' \u00B7 '+esc(b.kw)+'</span></div><div class="db-num '+(pd?'amb':cls(b.mn))+'">'+(pd?'pending':dbS(b.mn))+'</div></div>'; }).join('');
+  return h+'<button class="btn xs" style="margin-top:8px" onclick="dbGo({from:\''+iso+'\',to:\''+iso+'\'})">Open in My Bets \u2192</button></div>';
+}
+function dbSignals(F, A, days){
+  var out=[], cells=Object.create(null), mk=Object.create(null);
+  F.forEach(function(b){
+    var md=dbMod(b), k=b.mkt+'|'+md, c=cells[k]||(cells[k]={mkt:b.mkt, mod:md, a:dbNew(), jl:[]});
+    dbAdd(c.a,b); if(!/haruf/i.test(b.khel) && num(b.mr)>0 && !dbPend(b)) c.jl.push({s:num(b.mr), hit:dbHit(b), n:b.mn});
+    dbAdd(mk[b.mkt]||(mk[b.mkt]=dbNew()), b);
+  });
+  var C=Object.keys(cells).map(function(k){ return cells[k]; }), best=null, worst=null;
+  function cl(c){ return '<b>'+esc(c.mkt)+' \u00B7 '+esc(c.mod)+'</b>'; }
+  function hb(a){ return dbPl(a.h,'hit')+' / '+dbPl(a.b,'bet'); }
+  C.forEach(function(c){ if(!best || c.a.n>best.a.n) best=c; if(!worst || c.a.n<worst.a.n) worst=c; });
+  if(best && best.a.n>0) out.push({tone:'pos', ic:'\u25B2', t:'Top earner', h:cl(best)+' made <b>'+dbS(best.a.n)+'</b> on '+rs(best.a.l)+' staked ('+hb(best.a)+').', mkt:best.mkt, mod:best.mod});
+  if(worst && worst.a.n<0) out.push({tone:'neg', ic:'\u25BC', t:'Biggest leak', h:cl(worst)+' lost <b>'+rs(-worst.a.n)+'</b> on '+rs(worst.a.l)+' staked ('+hb(worst.a)+').', mkt:worst.mkt, mod:worst.mod});
+  C.filter(function(c){ return c.mod!=='Other' && c.a.jb>=6 && c.a.jh===0 && c!==worst; }).sort(function(a,b){ return b.a.l-a.a.l; }).slice(0,2).forEach(function(c){
+    out.push({tone:'amb', ic:'!', t:'No hit yet', h:cl(c)+': 0 hits in '+c.a.jb+' jodi bets, '+rs(c.a.l)+' staked.', mkt:c.mkt, mod:c.mod}); });
+  var fl=dbFlat(F);
+  if(fl) out.push({tone:fl.eff>=0?'pos':'neg', ic:'=', t:'Flat-stake check', h:'The same money at one flat stake per number ('+rs(fl.u)+') would have made <b>'+dbS(fl.flat)+'</b>; actual <b>'+dbS(fl.act)+'</b>. Changing stakes '+(fl.eff>=0?'helped by':'cost')+' <b>'+rs(Math.abs(fl.eff))+'</b>.'});
+  // stake swing: lists where the stake per number was raised to 3x+ the usual (median) level, and how those raised bets did
+  C.map(function(c){
+    if(c.mod==='Other' || c.jl.length<4) return null;
+    var st=c.jl.map(function(x){ return x.s; }).sort(function(a,b){ return a-b; }), q=st.length, med=(q%2) ? st[(q-1)/2] : (st[q/2-1]+st[q/2])/2, hi=st[q-1];
+    return (med>0 && hi/med>=3) ? {c:c, med:med, hi:hi, r:hi/med} : null;
+  }).filter(function(x){ return x; }).sort(function(a,b){ return b.c.a.l-a.c.a.l; }).slice(0,2).forEach(function(sw){
+    var rz=sw.c.jl.filter(function(x){ return x.s>=2*sw.med; }), rn=0, rh=0; rz.forEach(function(x){ rn+=x.n; rh+=x.hit; });
+    out.push({tone:'amb', ic:'\u2195', t:'Stake swing', h:cl(sw.c)+': usual stake <b>'+rs(sw.med)+'</b> per number, raised up to <b>'+rs(sw.hi)+'</b> ('+sw.r.toFixed(1).replace(/\.0$/,'')+'\u00D7). The '+dbPl(rz.length,'raised bet')+': '+dbPl(rh,'hit')+', net <b>'+dbS(rn)+'</b>.', mkt:sw.c.mkt, mod:sw.c.mod});
+  });
+  var mks=Object.keys(mk).sort(function(a,b){ return mk[b].l-mk[a].l; });
+  if(mks.length>1 && A.l>0 && mk[mks[0]].l/A.l>=0.5){ var m0=mk[mks[0]]; out.push({tone:m0.n<0?'neg':'inf', ic:'%', t:'Concentration', h:'<b>'+Math.round(m0.l/A.l*100)+'%</b> of the stake went to <b>'+esc(mks[0])+'</b> (net '+dbS(m0.n)+').', mkt:mks[0]}); }
+  if(A.lost>0){ var who=uniq(F.filter(function(b){ return dbLost(b)>0; }).map(function(b){ return b.kw; }));
+    out.push({tone:'amb', ic:'\u20B9', t:'Commission missed', h:'<b>'+rs(A.lost)+'</b> not earned: '+rs(A.lostL)+' staked with '+esc(who.join(', '))+' at 0% (others pay '+Math.round(DBR.std*100)+'%).', kw:who.length===1?who[0]:''}); }
+  var bd=null, wd=null; days.forEach(function(d){ if(!d.b) return; if(!bd||d.n>bd.n) bd=d; if(!wd||d.n<wd.n) wd=d; });
+  if(bd && wd && bd!==wd) out.push({tone:'inf', ic:'\u2605', t:'Best / worst day', h:'Best <b>'+dayLabel(bd.t)+'</b> '+dbS(bd.n)+' \u00B7 worst <b>'+dayLabel(wd.t)+'</b> '+dbS(wd.n)+'.'});
+  if(A.pend) out.push({tone:'inf', ic:'\u23F3', t:'Awaiting results', h:'<b>'+dbPl(A.pend,'bet')+'</b> pending, <b>'+rs(A.pAmt)+'</b> at stake (counted as spent until the result comes).', res:'baaki'});
+  out.best=(best && best.a.n>0)?best:null; out.worst=(worst && worst.a.n<0)?worst:null;
+  return out;
+}
+function dbOrd(n){ var v=n%100; return n+((v>10 && v<14) ? 'th' : (['th','st','nd','rd'][n%10] || 'th')); }
+function dbReport(F){
+  var labs=matLabels(F.length?F:dbMine()), g={}, mk={}, tot=dbNew(), extra=dbNew(), hasExtra=false;
+  F.forEach(function(b){
+    var sl=matSlot(b.mkt); dbAdd(tot,b);
+    if(sl<0){ dbAdd(extra,b); hasExtra=true; return; }
+    var k=sl+'|'+dbMod(b); dbAdd(g[k]||(g[k]=dbNew()), b); dbAdd(mk[sl]||(mk[sl]=dbNew()), b);
+  });
+  function hb(h,b){ return b ? '<b>'+h+'</b><span class="db-x">/'+b+'</span>' : '<span class="mxzero">\u2014</span>'; }
+  function cells(o){
+    return '<td class="n">'+rs(o.l)+'</td><td class="n">'+rs(o.j)+'</td><td class="n '+cls(o.n)+'" style="font-weight:700">'+dbS(o.n)+'</td>'
+      +'<td class="n">'+hb(o.jh,o.jb)+'</td><td class="n">'+hb(o.ah,o.ab)+'</td><td class="n">'+hb(o.bh,o.bb)+'</td>'
+      +'<td class="n">'+rs(o.c)+'</td><td class="n'+(o.lost>0?' amb':'')+'">'+(o.lost>0?rs(o.lost):'<span class="mxzero">\u2014</span>')+'</td>';
+  }
+  var h='<div class="tw db-rep" id="db-rep"><table><tr><td class="h st">Market / Model</td><td class="h r">Total Bet Amount</td><td class="h r">Received</td><td class="h r">Profit / Loss</td><td class="h r">Jodi Hit</td><td class="h r">Andar Hit</td><td class="h r">Bahar Hit</td><td class="h r">Commission Earned</td><td class="h r">Commission Lost</td></tr>';
+  for(var sl=0;sl<6;sl++){
+    var m=mk[sl], name=labs[sl]||('Market '+(sl+1));
+    h+='<tr class="db-mk" style="--mc:'+DB_COL[sl]+'" data-sl="'+sl+'"><td colspan="9"><div class="db-mkh"><span class="db-dot"></span><span class="db-mkn">'+esc(name)+'</span>'
+      +(m ? '<span class="db-x">'+dbPl(m.b,'bet')+' \u00B7 net</span><b class="db-num '+cls(m.n)+'">'+dbS(m.n)+'</b>' : '<span class="db-x">no bets</span>')+'</div></td></tr>';
+    if(!m) continue;
+    ['V3','V5','V7','Other'].forEach(function(md){
+      var o=g[sl+'|'+md]; if(!o) return;
+      h+='<tr class="db-rr" style="--mc:'+DB_COL[sl]+'" data-sl="'+sl+'" data-mod="'+md+'" onclick="dbRow(this)"><td class="st lk">'+md+'</td>'+cells(o)+'</tr>';
+    });
+  }
+  if(hasExtra) h+='<tr class="db-rr" data-sl="-1" data-mod="all"><td class="st">Other markets</td>'+cells(extra)+'</tr>';
+  return h+'<tr class="mxtot" data-sl="tot"><td class="st">TOTAL</td>'+cells(tot)+'</tr></table></div>';
+}
+function dbGroup(F, keyFn){
+  var m=Object.create(null), order=[];
+  F.forEach(function(b){
+    var k=keyFn(b); if(!m[k]){ m[k]={k:k, a:dbNew(), form:[], last:null, since:0, settled:0}; order.push(k); }
+    var g=m[k]; dbAdd(g.a,b);
+    if(dbPend(b)) g.form.push(-1);
+    else { var hit=dbHit(b); g.form.push(hit); g.settled++; if(hit){ g.last=b.t; g.since=0; } else g.since++; }
+  });
+  return order.map(function(k){ return m[k]; });
+}
+function dbBoard(id, G, opt){
+  var mx=0; G.forEach(function(g){ mx=Math.max(mx, Math.abs(g.a.n)); });
+  return '<div class="db-bd" id="'+id+'">'+G.map(function(g){
+    var a=g.a, w=mx?Math.max(2, Math.round(Math.abs(a.n)/mx*100)):0;
+    var form=g.form.slice(-14).map(function(f){ return '<i class="'+(f>0?'w':(f<0?'p':'l'))+'"></i>'; }).join('');
+    var tail = g.last!==null ? ('last hit '+dayLabel(g.last).replace(/ \d\d$/,'')+(g.since?' \u00B7 '+dbPl(g.since,'miss').replace('misss','misses')+' since':''))
+                             : (g.settled ? 'no hit in '+dbPl(g.settled,'settled bet') : '');
+    return '<div class="db-bdr" data-k="'+esc(g.k)+'" onclick="dbBd(\''+opt.dim+'\', this)"><div class="db-bd1"><div class="db-bdn"><span class="db-dot" style="background:'+opt.col(g)+'"></span>'+esc(opt.lab?opt.lab(g):g.k)+(opt.tag?opt.tag(g):'')+'</div><div class="db-num '+cls(a.n)+'">'+dbS(a.n)+'</div></div>'
+      +'<div class="db-bar"><i class="'+(a.n>=0?'pos':'neg')+'" style="width:'+w+'%"></i></div>'
+      +'<div class="db-bd2">'+dbPl(a.b,'bet')+' \u00B7 '+dbPl(a.h,'hit')+' \u00B7 staked '+rs(a.l)+(a.l>0?' \u00B7 ROI '+pct(a.n,a.l):'')+'</div>'
+      +'<div class="db-bd3"><span class="db-form" title="last results, newest on the right">'+form+'</span><span class="db-x">'+tail+'</span></div></div>';
+  }).join('')+'</div>';
+}
+function dbMonthRows(D, months){
+  var by={}, mx=0; D.forEach(function(b){ var k=bMon(b); if(months.indexOf(k)<0) return; dbAdd(by[k]||(by[k]=dbNew()), b); });
+  months.forEach(function(m){ mx=Math.max(mx, Math.abs(by[m].n)); });
+  return '<div id="db-months">'+months.slice().reverse().map(function(m){ var a=by[m], w=mx?Math.max(2, Math.round(Math.abs(a.n)/mx*100)):0;
+    return '<div class="db-mo" onclick="dbSet(\'mon\',\''+m+'\')"><div class="db-mol">'+monLabel(m)+'</div><div class="db-mob"><div class="db-bar" style="margin:0 0 4px"><i class="'+(a.n>=0?'pos':'neg')+'" style="width:'+w+'%"></i></div><div class="db-x">'+dbPl(a.b,'bet')+' \u00B7 '+dbPl(a.h,'hit')+' \u00B7 staked '+rs(a.l)+' \u00B7 ROI '+pct(a.n,a.l)+'</div></div><div class="db-mon db-num '+cls(a.n)+'">'+dbS(a.n)+'</div></div>'; }).join('')+'</div>';
+}
+function vDash(){
+  var D=dbMine();
+  if(!D.length) return '<div class="para">No bets yet. Add a bet from a model page or the Sheet and it will show here.</div>';
+  DBR=dbRates();
+  var months=dbMonths(D), cur=dbCur(months), isAll=(cur==='all');
+  var F = isAll ? D : D.filter(function(b){ return bMon(b)===cur; });
+  var A=dbAgg(F), days=dbDays(F, cur), act=days.filter(function(d){ return d.b>0; });
+  var ci=months.indexOf(cur), prev=(ci>0)?months[ci-1]:null, PA=prev?dbAgg(D.filter(function(b){ return bMon(b)===prev; })):null;
+  var cm=monKey(todayNo()), thisM=months.indexOf(cm)>=0?cm:months[months.length-1], ti=months.indexOf(thisM), lastM=ti>0?months[ti-1]:null;
+  if(DB.day!==null && !F.some(function(b){ return b.t===DB.day; })) DB.day=null;
+  var pLab=isAll?'All time':monLabel(cur), span=act.length ? (dayLabel(act[0].t).replace(/ \d\d$/,'')+(act.length>1?' \u2013 '+dayLabel(act[act.length-1].t):' '+String(dayParts(act[0].t).y).slice(2))) : '';
+  DBS=dbSignals(F, A, days);
+  var story=[], T0=todayNo();
+  if(DBS.best) story.push('Carried by <b>'+esc(DBS.best.mkt)+' \u00B7 '+esc(DBS.best.mod)+'</b> ('+dbS(DBS.best.a.n)+')');
+  if(DBS.worst) story.push((story.length?'biggest drag ':'Biggest drag ')+'<b>'+esc(DBS.worst.mkt)+' \u00B7 '+esc(DBS.worst.mod)+'</b> ('+dbS(DBS.worst.a.n)+')');
+  var cmp='';
+  if(PA){
+    if(cur===monKey(T0)){ var dd=dayParts(T0).d, PT=dbAgg(D.filter(function(b){ return bMon(b)===prev && b.t!==null && dayParts(b.t).d<=dd; }));
+      cmp=monLabel(prev)+' by the '+dbOrd(dd)+': <b class="'+cls(PT.n)+'">'+dbS(PT.n)+'</b>; full month <b class="'+cls(PA.n)+'">'+dbS(PA.n)+'</b>.'; }
+    else cmp='Previous month ('+monLabel(prev)+'): <b class="'+cls(PA.n)+'">'+dbS(PA.n)+'</b>, ROI '+(pct(PA.n,PA.l)||'0.0%')+'.';
+  }
+  var h='<div class="db" id="db">';
+  // period
+  h+='<div class="db-c db-s12" style="padding:12px 14px"><div class="db-per">'
+    +'<button class="db-nav" id="db-prev" onclick="dbStep(-1)"'+((isAll?months.length:ci)>0?'':' disabled')+' aria-label="Previous month">\u2039</button>'
+    +'<div class="db-perl"><div class="db-pert" id="db-period">'+esc(pLab)+'</div><div class="db-x">'+(span?esc(span)+' \u00B7 ':'')+dbPl(act.length,'active day')+' \u00B7 '+dbPl(A.b,'bet')+((HK.pb&&HK.pb.length)?' \u00B7 <span style="color:#93c5fd">'+HK.pb.length+' from phone, not in Sheet yet</span>':'')+'</div></div>'
+    +'<button class="db-nav" id="db-next" onclick="dbStep(1)"'+((!isAll && ci<months.length-1)?'':' disabled')+' aria-label="Next month">\u203A</button>'
+    +'<div class="db-seg" id="db-seg"><button class="'+(cur===thisM?'on':'')+'" onclick="dbSet(\'mon\',\''+thisM+'\')">This month</button>'
+    +(lastM?'<button class="'+(cur===lastM?'on':'')+'" onclick="dbSet(\'mon\',\''+lastM+'\')">Last month</button>':'')
+    +'<button class="'+(isAll?'on':'')+'" onclick="dbSet(\'mon\',\'all\')">All time</button></div></div></div>';
+  // hero
+  h+='<div class="db-c db-hero '+(A.n>0?'up':(A.n<0?'dn':''))+' db-s5"><div class="db-t">Net profit \u00B7 '+esc(pLab)+'</div>'
+    +'<div class="db-heron '+cls(A.n)+'" id="db-net">'+dbS(A.n)+'</div>'
+    +'<div class="db-chips"><span class="db-chip '+cls(A.n)+'" id="db-roi">ROI '+(pct(A.n,A.l)||'0.0%')+'</span><span class="db-chip" id="db-hits">'+dbPl(A.h,'hit')+' / '+dbPl(A.b,'bet')+'</span>'
+    +(A.pend?'<span class="db-chip amb" id="db-pend">'+A.pend+' pending \u00B7 '+rs(A.pAmt)+'</span>':'')+'</div>'
+    +dbArea(days, 320, 74, 'dbg1')
+    +'<div class="db-foot" id="db-story">'+(story.length?story.join('; ')+'.':'Running total, day by day.')+(cmp?'<br><span id="db-cmp">'+cmp+'</span>':'')+'</div></div>';
+  // KPI tiles
+  h+='<div class="db-kpis db-s7" id="db-kpis">'
+    +'<div class="db-k"><div class="db-kl">Total bet</div><div class="db-kv" id="db-l">'+rs(A.l)+'</div><div class="db-ks">'+(act.length?'<b>'+rs(A.l/act.length)+'</b> per active day':'&nbsp;')+'</div></div>'
+    +'<div class="db-k"><div class="db-kl">Received</div><div class="db-kv" id="db-j">'+rs(A.j)+'</div><div class="db-ks">winnings from <b>'+dbPl(A.h,'hit')+'</b></div></div>'
+    +'<div class="db-k"><div class="db-kl">Commission</div><div class="db-kv" id="db-c">'+rs(A.c)+'</div><div class="db-ks">'+(A.lost>0?'<span class="amb">missed <b style="color:inherit">'+rs(A.lost)+'</b> at 0%</span>':'earned on every bet')+'</div></div>'
+    +'<div class="db-k"><div class="db-kl">Hits by type</div><div class="db-kv" id="db-hr">'+A.jh+'<span class="db-x" style="font-size:13px"> / '+A.jb+' jodi</span></div><div class="db-ks">Andar <b>'+A.ah+'/'+A.ab+'</b> \u00B7 Bahar <b>'+A.bh+'/'+A.bb+'</b></div></div>'
+    +'</div>';
+  // month at a glance
+  if(!isAll){
+    h+='<div class="db-c db-s6 db-nat"><div class="db-h"><div class="db-t">Month at a glance</div><div class="db-x">net per day</div></div>'+dbCalendar(days, DB.day)
+      +'<div class="db-leg"><span><i style="background:rgba(52,211,153,.6)"></i>profit day</span><span><i style="background:rgba(251,113,133,.6)"></i>loss day</span><span><i style="background:#fde68a;border-radius:50%;width:7px;height:7px"></i>one dot per hit</span><span><i style="border:1px dashed rgba(245,185,66,.9)"></i>result pending</span></div>'
+      +dbDayPanel(F, DB.day)+'</div>';
+  } else {
+    h+='<div class="db-c db-s6 db-nat"><div class="db-h"><div class="db-t">Month by month</div><div class="db-x">tap a month to open it</div></div>'+dbMonthRows(D, months)+'</div>';
+  }
+  // daily trend
+  h+='<div class="db-c db-s6 db-nat"><div class="db-h"><div class="db-t">Daily stake vs net</div><div class="db-x">tap a bar for that day</div></div>'+dbBars(days, DB.day)
+    +'<div class="db-leg"><span><i style="background:rgba(148,163,184,.4)"></i>staked</span><span><i style="background:#34d399"></i>net profit</span><span><i style="background:#fb7185"></i>net loss</span></div>'
+    +(isAll?dbDayPanel(F, DB.day):'')+'</div>';
+  // signals
+  if(DBS.length) h+='<div class="db-c db-s12"><div class="db-h"><div class="db-t">What the numbers say</div><div class="db-x">'+esc(pLab)+' \u00B7 facts from your own bets</div></div><div class="db-sigs" id="db-sigs">'
+    +DBS.map(function(s,i){ var go=(s.mkt||s.kw||s.res); return '<div class="db-sig '+s.tone+'"'+(go?' onclick="dbSig('+i+')"':'')+'><div class="db-sgi">'+s.ic+'</div><div><div class="db-sgt">'+s.t+'</div><div class="db-sgb">'+s.h+'</div></div></div>'; }).join('')+'</div></div>';
+  // market x model report
+  h+='<div class="db-c db-s12"><div class="db-h"><div class="db-t">Market \u00D7 Model report</div><div class="db-x">'+esc(pLab)+' \u00B7 tap a row for its bets</div></div>'+dbReport(F)
+    +'<div class="db-foot" style="margin-top:9px">Received = winnings paid. Profit / Loss = Received + Commission Earned \u2212 Total Bet. Hits are shown as hits / bets. Commission Lost = '+Math.round(DBR.std*100)+'% of the stake placed with a khaiwala who pays no commission.</div></div>';
+  // scoreboards
+  var GM=dbGroup(F, dbMod); GM.sort(function(a,b){ return ['V7','V5','V3','Other'].indexOf(a.k)-['V7','V5','V3','Other'].indexOf(b.k); });
+  var GK=dbGroup(F, function(b){ return b.mkt; }); GK.sort(function(a,b){ var x=matSlot(a.k), y=matSlot(b.k); return (x<0?9:x)-(y<0?9:y); });
+  var GW=dbGroup(F, function(b){ return b.kw||'(blank)'; }); GW.sort(function(a,b){ return b.a.l-a.a.l; });
+  h+='<div class="db-c db-s4"><div class="db-h"><div class="db-t">Models</div><div class="db-x">dots = last results</div></div>'+dbBoard('db-mods', GM, {dim:'mod', col:function(g){ return DB_MCOL[g.k]||'#64748b'; }})+'</div>';
+  h+='<div class="db-c db-s4"><div class="db-h"><div class="db-t">Markets</div><div class="db-x">'+esc(pLab)+'</div></div>'+dbBoard('db-mkts', GK, {dim:'mkt', col:function(g){ var s=matSlot(g.k); return s>=0?DB_COL[s]:'#64748b'; }})+'</div>';
+  var kwCard='<div class="db-c"><div class="db-h"><div class="db-t">Khaiwala</div><div class="db-x">before cash settlements</div></div>'+dbBoard('db-kws', GW, {dim:'kw', col:function(){ return '#94a3b8'; },
+      tag:function(g){ var r=DBR.by[g.k]; return (r===undefined || /purani/i.test(g.k)) ? '' : ' <span class="db-tag">'+Math.round(r*100)+'% comm</span>'; }})+'</div>';
+  // partner share (only when the Sheet has a partner column)
+  var pCard='';
+  if(HK.P){
+    var E=(entryModel()||[]).filter(function(b){ return b.al>0 && (isAll || bMon(b)===cur); }), ps={b:0,l:0,j:0,n:0};
+    E.forEach(function(b){ ps.b++; ps.l+=b.al; ps.j+=b.aj; ps.n+=b.an; });
+    var Hs=rowsOf('Hisaab'), iD=findRow(Hs, function(r){ return / ko dena hai$/.test(cell(r,0)); }), dn=iD>=0?cell(Hs[iD],1):'';
+    if(ps.b || dn) pCard='<div class="db-c" id="db-partner"><div class="db-h"><div class="db-t">Partner \u00B7 '+esc(HK.P)+'</div><div class="db-x">'+esc(pLab)+'</div></div>'
+      +'<div class="db-bd1"><div class="db-bdn">Partner net</div><div class="db-num '+cls(ps.n)+'" id="db-pnet">'+dbS(ps.n)+'</div></div><div class="db-bd2" style="margin-top:4px">'+dbPl(ps.b,'bet')+' \u00B7 staked '+rs(ps.l)+' \u00B7 received '+rs(ps.j)+'</div>'
+      +(dn?'<div class="db-bd1" style="margin-top:12px;padding-top:11px;border-top:1px solid rgba(148,163,184,.12)"><div class="db-bdn">You owe partner</div><div class="db-num amb" id="db-pdena">'+esc(dn)+'</div></div><div class="db-bd2" style="margin-top:4px">all-time settlement from the Sheet (includes cash given / taken)</div>':'')+'</div>';
+  }
+  h+='<div class="db-s4 db-stack">'+kwCard+pCard+'</div>';
+  // latest bets
+  var rec=F.slice(-5).reverse();
+  h+='<div class="db-s12"><div class="sec" style="margin-top:6px">LATEST '+rec.length+' BETS \u2022 '+esc(pLab)+'</div>'+rec.map(function(b){ return betHtml(b, {who:'M', date:true}); }).join('')
+    +'<div style="text-align:center;margin-top:10px"><button class="btn" onclick="dbGo()">All bets of '+esc(pLab)+' \u2192</button></div></div>';
+  return h+'</div>';
+}
+function dbSet(k, v){ DB[k]=v; if(k==='mon') DB.day=null; if(HK.tab==='dash') $('view').innerHTML=vDash(); }
+function dbDay(t){ DB.day=(DB.day===t)?null:t; if(HK.tab!=='dash') return; $('view').innerHTML=vDash(); var e=$('db-daypanel'); if(e && DB.day!==null && e.scrollIntoView){ try{ e.scrollIntoView({block:'nearest'}); }catch(x){} } }
+function dbStep(dir){
+  var months=dbMonths(dbMine()), cur=dbCur(months), i=(cur==='all')?months.length:months.indexOf(cur), j=i+dir;
+  if(j<0 || j>=months.length) return;
+  dbSet('mon', months[j]);
+}
+function dbGo(extra){
+  var months=dbMonths(dbMine()), cur=dbCur(months), x=xS('bets'), f=xDefault();
+  if(cur!=='all'){ f.mon=cur; f.yr=cur.slice(0,4); }
+  if(HK.P) f.who='M';
+  if(extra) Object.keys(extra).forEach(function(k){ f[k]=extra[k]; });
+  if(f.from || f.to){ f.mon='all'; f.yr='all'; }
+  x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
+  go('bets'); try{ window.scrollTo(0,0); }catch(e){}
+}
+function dbMktName(sl){ var D=dbMine(); for(var i=D.length-1;i>=0;i--){ if(matSlot(D[i].mkt)===sl) return D[i].mkt; } return ''; }
+function dbRow(el){
+  var sl=+el.getAttribute('data-sl'), md=el.getAttribute('data-mod'), ex={}, mk=dbMktName(sl);
+  if(mk) ex.mkt=mk; if(md && md!=='Other' && md!=='all') ex.mod=md;
+  dbGo(ex);
+}
+function dbBd(dim, el){ var ex={}, k=el.getAttribute('data-k'); if(dim==='mod' && k==='Other'){ dbGo(); return; } ex[dim]=k; dbGo(ex); }
+function dbSig(i){ var s=DBS[i]; if(!s) return; var ex={}; if(s.mkt) ex.mkt=s.mkt; if(s.mod && s.mod!=='Other') ex.mod=s.mod; if(s.kw) ex.kw=s.kw; if(s.res) ex.res=s.res; dbGo(ex); }
+
 // ── Chrome & Routing ───────────────────────────────────────────────────────────────────────────────────
 function renderMeta(){
   var E=entryModel()||[], t='Sheet synced: <b>'+esc(fmtWhen(HK.data && HK.data.synced_at))+'</b>';
@@ -1333,13 +1808,25 @@ function renderMeta(){
   if(!HK.fresh) t+=' &bull; <span class="amb">offline, saved copy</span>';
   $('meta').innerHTML=t;
 }
-function tabList(){ var L=[['saar','Summary'],['mat','Daily Sheet'],['bets','My Bets']]; if(ledgerModel()) L.push(['led','All Ledger']); (HK.data.tabs||[]).forEach(function(t){ L.push(['t:'+t.name, t.name]); }); return L; }
-function renderTabs(){ $('tabs').innerHTML=tabList().map(function(t){ return '<button class="tab'+(HK.tab===t[0]?' on':'')+'" data-k="'+esc(t[0])+'" onclick="go(this.getAttribute(\'data-k\'))">'+esc(t[1])+'</button>'; }).join(''); }
+function tabList(){ var L=[['dash','Dashboard'],['saar','Summary'],['mat','Daily Sheet'],['bets','My Bets']]; if(ledgerModel()) L.push(['led','All Ledger']); (HK.data.tabs||[]).forEach(function(t){ L.push(['t:'+t.name, t.name]); }); return L; }
+function renderTabs(){
+  var L=tabList(), main=L.filter(function(t){ return t[0].slice(0,2)!=='t:'; }), raw=L.filter(function(t){ return t[0].slice(0,2)==='t:'; });
+  var open=HK.more || String(HK.tab).slice(0,2)==='t:';
+  function btn(t){ return '<button class="tab'+(HK.tab===t[0]?' on':'')+'" data-k="'+esc(t[0])+'" onclick="go(this.getAttribute(\'data-k\'))">'+esc(t[1])+'</button>'; }
+  $('tabs').innerHTML=main.map(btn).join('')+(raw.length ? '<button class="tab more'+(open?' on2':'')+'" id="tab-more" onclick="hkMore()">Sheets '+(open?'\u25B4':'\u25BE')+'</button>' : '');
+  var r2=$('tabs2'); if(r2){ r2.hidden=!(open && raw.length); r2.innerHTML=(open ? raw.map(btn).join('') : ''); }
+}
+function hkMore(){
+  var open=HK.more || String(HK.tab).slice(0,2)==='t:';
+  HK.more=!open;
+  if(!HK.more && String(HK.tab).slice(0,2)==='t:'){ go('dash'); return; }
+  renderTabs();
+}
 function go(k){
   if(!HK.data) return;
-  if(!tabList().some(function(t){ return t[0]===k; })) k='saar';
+  if(!tabList().some(function(t){ return t[0]===k; })) k='dash';
   HK.tab=k; renderTabs();
-  $('view').innerHTML = (k==='saar') ? vSaar() : (k==='mat' ? vMat() : ((k==='bets' || k==='led') ? vX(k) : vTable(k.slice(2))));
+  $('view').innerHTML = (k==='dash') ? vDash() : (k==='saar') ? vSaar() : (k==='mat' ? vMat() : ((k==='bets' || k==='led') ? vX(k) : vTable(k.slice(2))));
   var on=document.querySelector('.tab.on'); if(on && on.scrollIntoView){ try{ on.scrollIntoView({block:'nearest', inline:'center'}); }catch(e){} }
 }
 function hkShow(d){
