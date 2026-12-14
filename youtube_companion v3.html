@@ -1273,29 +1273,229 @@ var KRS_SHORT={"Desawar": "DS", "Delhi": "DL", "Shree Ganesh": "SG", "Faridabad"
 var KRS_BASIS={"Desawar": {"t": "FB, GL (prev)", "w": []}, "Faridabad": {"t": "GZ, GL (prev)", "w": []}, "Ghaziabad": {"t": "DS (today), GZ (prev)", "w": ["Desawar"]}, "Gali": {"t": "FB, GZ (today)", "w": ["Faridabad", "Ghaziabad"]}};
 function krsBasisBar(id,d){
   var c=KRS_BASIS[id]; if(!c) return '';
-  var st='';
-  if(c.w && c.w.length){
-    var miss=c.w.filter(function(m){
-      if(typeof isMarketClosed==='function' && isMarketClosed(m,d)) return false;
-      var v=(typeof ACT!=='undefined' && ACT[m])?ACT[m][d]:undefined;
-      return v===undefined||v===null||v==='';
-    });
-    if(miss.length){
-      var ml=miss.map(function(m){ return KRS_SHORT[m]||m; }).join(', ');
-      st='<span style="font-weight:700;color:#fbbf24">&#9203; Wait: '+ml+'</span>';
-    } else {
-      st='<span style="font-weight:700;color:#22c55e">&#10003; Ready</span>';
-    }
-  } else if(c.noteOnly) {
-    st='<span style="color:#64748b">&mdash;</span>';
-  } else {
-    st='<span style="font-weight:700;color:#22c55e">&#10003; No Wait</span>';
-  }
+  var st=c.noteOnly?'<span style="color:#64748b">&mdash;</span>':KRS_LOCK.status(id,d);   // 14 Dec 2026: ab har padha hua result dekha jaata hai (pichhle din ke bhi)
   return '<div style="padding:5px 12px;background:rgba(255,255,255,0.025);border-bottom:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;line-height:1.35">'
     +'<span style="color:var(--mut)"><b style="color:#93c5fd">Basis:</b> <span style="color:#e2e8f0">'+c.t+'</span></span>'+st+'</div>';
 }
 
-function renderCard(m){
+// ─── KAIROS INPUT LOCK (14 Dec 2026) ────────────────────────────────────────────────────────────
+// Card ke number banate waqt model jo result padhta hai, un mein se koi result (jo is draw se pehle aa jana chahiye) page par
+// na ho to card LOCK ho jata hai: bada cross, Copy aur Bet band, aur upar likha aata hai kaun sa result daalna hai.
+// Kaun sa result padha gaya, ye model ke apne code se pata chalta hai (ACT ki padhai Proxy se dekhi jaati hai), isliye
+// model / plan badalne par bhi ye apne aap sahi rehta hai. Prediction ka koi formula yahan nahi badla.
+// 13-14 Dec 2026 ki raat: Gali ka result page par nahi tha, V3 ne Desawar ke number purane Gali se bana diye aur
+// patti par "No Wait" likha tha. Ab aisa hone par card khelne nahi deta.
+var KRS_LOCK=(function(){
+  var ORD=['Desawar','Delhi','Shree Ganesh','Faridabad','Ghaziabad','Gali'];
+  var SHORT={'Desawar':'DS','Delhi':'DL','Shree Ganesh':'SG','Faridabad':'FB','Ghaziabad':'GZ','Gali':'GL'};
+  var SKIP_KEY='KRS_LOCK_SKIP_V1', memo={}, armed=false, wrapped=false;
+  var L={cfg:{calc:null,soft:null,horizon:62,rows:5}};      // horizon: itne din purane khaali result tak dekha jaata hai (plan ka thanda niyam zyada se zyada 60 din)
+  function isLast(d){ var x=new Date(d+'T12:00:00Z'), n=new Date(x); n.setUTCDate(x.getUTCDate()+1); return n.getUTCMonth()!==x.getUTCMonth(); }
+  function closed(m,d){ return m==='Desawar'?parseInt(d.slice(8),10)===1:isLast(d); }            // Desawar 1 tarikh ko band; baaki paanch mahine ke aakhri din
+  function before(m,dx,T,d){ return dx<d||(dx===d&&ORD.indexOf(m)<ORD.indexOf(T)); }           // kya (m, dx) ka result (T, d) ke draw se pehle aata hai
+  function has(m,d){ var a=(typeof ACT!=='undefined'&&ACT)?ACT[m]:null; var v=a?a[d]:undefined; return !(v===undefined||v===null||v===''); }
+  function skips(){ try{ var o=JSON.parse(localStorage.getItem(SKIP_KEY)||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; } }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function fmt(d){ var x=new Date(d+'T12:00:00'); return x.toLocaleDateString('en-IN',{day:'numeric',month:'short'})+' ('+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.getDay()]+')'; }
+  function fmtShort(d){ return new Date(d+'T12:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'}); }
+  function toast(msg){ try{ if(typeof showAutoFetchToast==='function') showAutoFetchToast(msg); }catch(e){} }
+
+  // model ko chalao aur dekho usne kaun-kaun se (market, tarikh) maange jo khaali mile
+  function trace(fn){
+    var seen={}, saved={}, hadC=(typeof _PRED_CACHE!=='undefined'), cache;
+    Object.keys(ACT).forEach(function(mk){ var t=ACT[mk]; if(!t||typeof t!=='object') return; saved[mk]=t;
+      var note=function(o,k){ if(typeof k==='string'&&k.length===10&&k.charCodeAt(4)===45){ var v=o[k]; if(v===undefined||v===null||v==='') seen[mk+'|'+k]=1; } };
+      ACT[mk]=new Proxy(t,{get:function(o,k){ note(o,k); return o[k]; }, has:function(o,k){ note(o,k); return k in o; }, getOwnPropertyDescriptor:function(o,k){ note(o,k); return Object.getOwnPropertyDescriptor(o,k); }}); });
+    if(hadC){ cache=_PRED_CACHE; _PRED_CACHE={}; }
+    try{ fn(); } finally { Object.keys(saved).forEach(function(mk){ ACT[mk]=saved[mk]; }); if(hadC) _PRED_CACHE=cache; }
+    return Object.keys(seen);
+  }
+
+  // -> {d, hard:[{m,d}], soft:[{m,d}], err}   hard = is result ke bina card lock; soft = sirf batana (model ke liye zaroori nahi)
+  function check(T,d){
+    var key=T+'|'+d; if(memo[key]) return memo[key];
+    var r={d:d,hard:[],soft:[],err:null};
+    try{
+      if(typeof Proxy!=='function') throw new Error('is browser mein jaanch nahi chal sakti');
+      if(typeof L.cfg.calc!=='function') throw new Error('lock ki setting nahi mili');
+      var keys=trace(function(){ L.cfg.calc(T,d); }), sk=skips(), lim=addD(d,-L.cfg.horizon);
+      keys.forEach(function(k){ var i=k.indexOf('|'), m=k.slice(0,i), dx=k.slice(i+1);
+        if(ORD.indexOf(m)<0||!/^\d{4}-\d\d-\d\d$/.test(dx)) return;
+        if(!before(m,dx,T,d)||dx<lim||closed(m,dx)||sk[k]) return;
+        ((L.cfg.soft&&L.cfg.soft(T,m,dx,d))?r.soft:r.hard).push({m:m,d:dx}); });
+      var srt=function(a,b){ return a.d<b.d?-1:(a.d>b.d?1:ORD.indexOf(a.m)-ORD.indexOf(b.m)); };
+      r.hard.sort(srt); r.soft.sort(srt);
+    }catch(e){ r.err=String((e&&e.message)||e); }
+    memo[key]=r;
+    if(!armed){ armed=true; Promise.resolve().then(function(){ memo={}; armed=false; }); }       // ek hi render ke andar dobara ginti nahi; agle kaam par nayi
+    return r;
+  }
+  function locked(T,d){ if(closed(T,d)||has(T,d)) return false; var r=check(T,d); return !!r.err||r.hard.length>0; }
+  function cardLocked(id){ var el=document.getElementById('card-'+id); return !!(el&&el.classList.contains('krs-locked')); }
+  function slotTxt(a){ return a.map(function(x){ return (SHORT[x.m]||x.m)+' '+fmtShort(x.d); }).join(', '); }
+  // is waqt (din ke minute) se pehle us din ka result aa hi nahi sakta: tab tak 'aana baaki', uske baad 'daalo'
+  var OPEN={'Desawar':270,'Delhi':870,'Shree Ganesh':960,'Faridabad':1035,'Ghaziabad':1220,'Gali':1365};
+  function due(x){ var t=today(); if(x.d<t) return true; if(x.d>t) return false; var n=new Date(); return n.getHours()*60+n.getMinutes()>=(OPEN[x.m]||0); }
+  function old(x){ return x.d<today(); }                                   // kal ya usse pehle ka result nahi dala: ye bhool wali haalat hai (laal)
+  function red(r){ return !!r.err||r.hard.some(old); }                      // laal = purana result baaki; peela = sirf aaj ke result aane baaki
+
+  // Basis patti ka daahina hissa
+  L.status=function(id,d){
+    if(closed(id,d)) return '<span style="color:#64748b">&mdash;</span>';
+    var r=check(id,d);
+    if(r.err) return '<span style="font-weight:700;color:#fca5a5">&#9888; Jaanch nahi hui</span>';
+    if(r.hard.length){ var od=r.hard.filter(due), a=od.length?od:r.hard, rd=red(r);
+      return '<span style="font-weight:700;color:'+(rd?'#fca5a5':'#fbbf24')+'">'+(rd?'&#9940; Result daalo: ':'&#9203; Result baaki: ')+esc(slotTxt(a.slice(0,3)))+(a.length>3?' +'+(a.length-3):'')+'</span>'; }
+    return '<span style="font-weight:700;color:#22c55e">&#10003; Ready</span>'+(r.soft.length?' <span style="color:#fbbf24">('+esc(slotTxt(r.soft))+' baaki: is model ke liye zaroori nahi)</span>':'');
+  };
+
+  function css(){
+    if(document.getElementById('krs-lock-css')) return;
+    var st=document.createElement('style'); st.id='krs-lock-css';
+    st.textContent=''
+      +'.krs-locked{border-color:rgba(239,68,68,.8)!important;box-shadow:0 0 0 2px rgba(239,68,68,.35)!important}'
+      +'.krs-lockbn{position:relative;z-index:3;margin:0 0 10px;padding:12px 12px 10px;border-radius:10px;background:#3a0c0c;border:2px solid #ef4444;color:#fecaca;text-align:left}'
+      +'.krs-lk-t{font-size:18px;font-weight:900;letter-spacing:1px;color:#fff;line-height:1.2}'
+      +'.krs-lk-s{font-size:11.5px;line-height:1.45;margin:5px 0 2px;color:#fecaca}'
+      +'.krs-lk-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;margin-top:7px;border-radius:8px;background:rgba(0,0,0,.4);border:1px solid rgba(239,68,68,.5)}'
+      +'.krs-lk-m{font-size:14px;font-weight:800;color:#fff;letter-spacing:.5px}'
+      +'.krs-lk-d{font-size:12px;color:#fca5a5;margin-right:auto}'
+      +'.krs-lk-row input{width:66px;padding:7px 4px;font-size:16px;font-weight:700;text-align:center;border-radius:6px;border:1px solid #ef4444;background:#0b0b12;color:#fff;font-family:inherit;outline:none}'
+      +'.krs-lk-sv{padding:8px 12px;font-size:12px;font-weight:800;border-radius:6px;border:1px solid #22c55e;background:rgba(34,197,94,.18);color:#22c55e;cursor:pointer;font-family:inherit}'
+      +'.krs-lk-h{flex-basis:100%;text-align:right;background:none;border:none;color:#9ca3af;font-size:10px;text-decoration:underline;cursor:pointer;padding:0;font-family:inherit}'
+      +'.krs-lk-w{color:#fbbf24!important;font-weight:700}'
+      +'.krs-lk-f{font-size:10.5px;line-height:1.45;color:#fca5a5;margin-top:8px}'
+      +'.krs-lk-e{font-size:11px;color:#fde68a;margin-top:6px;min-height:0}'
+      +'.krs-lockwrap{position:relative}'
+      +'.krs-lockwrap>*:not(.krs-x){opacity:.42;filter:grayscale(1);pointer-events:none;-webkit-user-select:none;user-select:none}'
+      +'.krs-x{position:absolute;top:0;left:0;right:0;bottom:0;z-index:2;pointer-events:none}'
+      +'.krs-x svg{width:100%;height:100%;display:block}'
+      +'.krs-locked button[onclick^="spiCopy"],.krs-locked button[onclick^="v7Copy"]{display:none!important}'
+      +'.krs-locked .betbox .bet-tabs,.krs-locked .betbox .bet-save,.krs-locked .betbox .bet-lockrow{display:none!important}'
+      +'.krs-locked .betbox:before{content:"\\26D4  Locked: pehle upar wala result daalo, phir bet chadhao.";display:block;font-size:11px;font-weight:700;color:#fca5a5;padding:6px 2px}'
+      +'.krs-locked.krs-wait{border-color:rgba(245,158,11,.8)!important;box-shadow:0 0 0 2px rgba(245,158,11,.3)!important}'
+      +'.krs-wait .krs-lockbn{background:#32250b;border-color:#f59e0b;color:#fde68a}'
+      +'.krs-wait .krs-lk-s{color:#fde68a}.krs-wait .krs-lk-f,.krs-wait .krs-lk-d{color:#fcd34d}'
+      +'.krs-wait .krs-lk-row{border-color:rgba(245,158,11,.5)}.krs-wait .krs-lk-row input{border-color:#f59e0b}'
+      +'.krs-wait .krs-x line{stroke:#f59e0b}'
+      +'.krs-wait .betbox:before{content:"\\23F3  Abhi band: result aane ke baad bet chadhao.";color:#fcd34d}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+
+  function banner(id,d,r){
+    var rd=red(r), h='<div class="krs-lk-t">'+(rd?'&#9940;':'&#9203;')+' ABHI MAT KHELO</div>';
+    if(r.err){
+      return h+'<div class="krs-lk-s">Result poore hain ya nahi, ye jaanch nahi ho payi ('+esc(r.err)+'). Page dobara kholo. Na hate to number mat uthao.</div>';
+    }
+    var od=r.hard.filter(due), wt=r.hard.filter(function(x){ return !due(x); }), n=Math.min(od.length,L.cfg.rows);
+    if(od.length){
+      h+='<div class="krs-lk-s">'+(rd?'Neeche ke number <b>adhoore data</b> par bane hain, ye badal jayenge. Pehle ye result daalo:':'Neeche ke number abhi <b>final nahi</b> hain. Ye result aate hi yahan daalo:')+'</div>';
+      for(var i=0;i<n;i++){
+        var x=od[i], at=' data-card="'+esc(id)+'" data-m="'+esc(x.m)+'" data-d="'+esc(x.d)+'"';
+        h+='<div class="krs-lk-row"><span class="krs-lk-m">'+esc(x.m.toUpperCase())+'</span><span class="krs-lk-d">'+esc(fmt(x.d))+'</span>'
+          +'<input type="number" inputmode="numeric" min="0" max="99" placeholder="00-99"'+at+' onkeydown="if(event.key===String.fromCharCode(69,110,116,101,114))KRS_LOCK.save(this.dataset.card,this.dataset.m,this.dataset.d)">'
+          +'<button type="button" class="krs-lk-sv"'+at+' onclick="KRS_LOCK.save(this.dataset.card,this.dataset.m,this.dataset.d)">Save</button>'
+          +'<button type="button" class="krs-lk-h"'+at+' onclick="KRS_LOCK.skip(this.dataset.card,this.dataset.m,this.dataset.d)">us din ye market band tha?</button></div>';
+      }
+      if(od.length>n) h+='<div class="krs-lk-s">+ '+(od.length-n)+' aur result daalne baaki: '+esc(slotTxt(od.slice(n)))+'</div>';
+      if(wt.length) h+='<div class="krs-lk-s krs-lk-w">&#9203; Aur ye abhi aane baaki hain: '+esc(wt.map(function(x){ return x.m+' '+fmtShort(x.d); }).join(', '))+'</div>';
+    } else {
+      h+='<div class="krs-lk-s">Neeche ke number abhi <b>final nahi</b> hain. Ye result aane ke baad hi khelo:</div>'
+        +'<div class="krs-lk-s krs-lk-w">&#9203; '+esc(wt.map(function(x){ return x.m+' '+fmt(x.d); }).join(', '))+'</div>';
+    }
+    h+='<div class="krs-lk-e" id="krs-lk-e-'+esc(id)+'"></div>';
+    h+='<div class="krs-lk-f">Result '+(od.length?'daalte':'aate')+' hi number sahi ho jayenge aur ye lock apne aap hat jayega.</div>';
+    return h;
+  }
+
+  // renderCard ke turant baad: lock ho to cross + banner lagao
+  L.apply=function(m){
+    try{
+      css(); wrap();
+      var id=m.id, el=document.getElementById('card-'+id); if(!el) return;
+      var d=selDate, body=el.querySelector('.cbody');
+      var tab=(typeof TABS!=='undefined'&&TABS[id])||'predict';
+      var lk=!!body&&tab==='predict'&&locked(id,d);
+      if(el.classList.contains('krs-locked')!==lk) el.classList.toggle('krs-locked');
+      el.classList.remove('krs-wait');
+      var r=check(id,d);
+      if(!lk){
+        // card khula hai par ek 'zaroori nahi' wala result baaki hai: us result se banne wali 'V3 comparison' line purani hoti hai, uske number mat dikhao
+        if(body&&tab==='predict'&&!r.err&&r.soft.length&&!has(id,d)){ var ds=body.querySelectorAll('div'); for(var q=0;q<ds.length;q++){ if(ds[q].children.length===0&&/^\s*V3 comparison slate:/.test(ds[q].textContent)) ds[q].innerHTML='V3 comparison slate: <span style="color:#fbbf24">'+esc(slotTxt(r.soft))+' ka result aane ke baad banegi (abhi purane data par hai)</span>'; } }
+        return;
+      }
+      var rd=red(r);
+      if(!rd) el.classList.add('krs-wait');
+      var bd=el.querySelector('.ch-badge'); if(bd){ bd.innerHTML=rd?'&#9940; LOCKED':'&#9203; WAIT'; bd.style.cssText=rd?'background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.6);color:#fca5a5':'background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.6);color:#fbbf24'; }
+      var w=document.createElement('div'); w.className='krs-lockwrap';
+      var kids=[].slice.call(body.childNodes), keep=[];
+      kids.forEach(function(ch){ if(ch.nodeType===1&&ch.classList.contains('actbox')) keep.push(ch); else w.appendChild(ch); });   // is market ka apna result daalne ka dabba khula rehta hai
+      var x=document.createElement('div'); x.className='krs-x';
+      x.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="3" y1="3" x2="97" y2="97" stroke="#ef4444" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".9"/><line x1="97" y1="3" x2="3" y2="97" stroke="#ef4444" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".9"/></svg>';
+      w.appendChild(x);
+      var bn=document.createElement('div'); bn.className='krs-lockbn'; bn.innerHTML=banner(id,d,r);
+      body.appendChild(bn); body.appendChild(w); keep.forEach(function(ch){ body.appendChild(ch); });
+    }catch(e){ try{ console.error('KRS_LOCK.apply', e); }catch(_){} }
+  };
+
+  function msg(id,t){ var e=document.getElementById('krs-lk-e-'+id); if(e) e.textContent=t; }
+  function slot(id,m,d){ var r=check(id,selDate); for(var i=0;i<r.hard.length;i++){ if(r.hard[i].m===m&&r.hard[i].d===d) return r.hard[i]; } return null; }   // sirf wahi result jo is card ko chahiye
+  // banner se seedha result daalna: wahi kaam jo card ka "Enter Result" karta hai, bas us market / tarikh ke liye jo baaki hai
+  L.save=function(id,m,d){
+    var x=slot(id,m,d); if(!x) return false;
+    var el=document.getElementById('card-'+id), inp=null;
+    if(el){ var ins=el.querySelectorAll('.krs-lockbn input'); for(var i=0;i<ins.length;i++){ if(ins[i].dataset.m===m&&ins[i].dataset.d===d) inp=ins[i]; } }
+    if(!inp) return false;
+    var s=String(inp.value).trim(), v=parseInt(s,10);
+    if(!/^\d{1,2}$/.test(s)||isNaN(v)||v<0||v>99){ msg(id,'0 se 99 ke beech ka number daalo.'); return false; }
+    if(x.d>today()||closed(x.m,x.d)){ msg(id,'Is tarikh ka result abhi nahi daala ja sakta.'); return false; }
+    if(typeof TK==='undefined'||typeof RD==='undefined') return false;
+    if(!TK[x.m]) TK[x.m]={}; if(!RD[x.m]) RD[x.m]={};
+    TK[x.m][x.d]=v; RD[x.m][x.d]=v;
+    memo={};
+    saveTK(); buildACT(); renderAll();
+    try{ if(typeof spdRerender==='function') spdRerender(); }catch(e){}
+    if(typeof githubPush==='function') githubPush();
+    toast(x.m+' '+fmtShort(x.d)+' = '+(v<10?'0':'')+v+' save ho gaya');
+    return true;
+  };
+  // "us din market band tha": is result ke bina hi number banne do (sirf isi phone / browser mein yaad rehta hai)
+  L.skip=function(id,m,d){
+    var x=slot(id,m,d); if(!x) return false;
+    if(!confirm(x.m.toUpperCase()+' '+fmt(x.d)+'\n\nKya us din is market ka result aaya hi nahi tha (market band)?\n\nOK = haan, band tha: is result ke bina number banao\nCancel = result aaya tha, main daalta hoon')) return false;
+    var sk=skips(); sk[x.m+'|'+x.d]=1;
+    var ks=Object.keys(sk); if(ks.length>300){ ks.sort(function(a,b){ var da=a.slice(a.indexOf('|')+1), db=b.slice(b.indexOf('|')+1); return da<db?-1:(da>db?1:0); }); ks.slice(0,ks.length-300).forEach(function(k){ delete sk[k]; }); }   // bahut purane nishaan hata do
+    try{ localStorage.setItem(SKIP_KEY,JSON.stringify(sk)); }catch(e){}
+    memo={}; renderAll();
+    return true;
+  };
+  L.flush=function(){ memo={}; };
+  L.check=check; L.locked=locked; L.cardLocked=cardLocked; L.closed=closed; L.due=due; L.red=red;
+
+  // Copy / Bet ke raaste bhi band (button chhupa hone ke alawa)
+  function wrap(){
+    if(!wrapped){
+      wrapped=true;
+      if(typeof spiCopy==='function'){ var c1=spiCopy; spiCopy=function(btn){ if(btn&&btn.closest&&btn.closest('.krs-locked')){ toast('Locked: pehle result daalo'); return; } return c1.apply(this,arguments); }; }
+      if(typeof v7Copy==='function'){ var c2=v7Copy; v7Copy=function(btn){ if(btn&&btn.closest&&btn.closest('.krs-locked')){ toast('Locked: pehle result daalo'); return; } return c2.apply(this,arguments); }; }
+      if(typeof buildACT==='function'){ var b0=buildACT; buildACT=function(){ memo={}; return b0.apply(this,arguments); }; }
+      if(typeof v7Missing==='function'){ var m0=v7Missing; v7Missing=function(mkt,d){ var r=check(mkt,d); if(r.err) return m0(mkt,d); return r.hard.map(function(x){ return [x.m,x.d]; }); }; }   // V7 ka laal note aur "raat ka message" bhi isi list se
+    }
+    if(window.spiBetSave&&!window.spiBetSave.__krs){
+      var s0=window.spiBetSave;
+      var s1=function(id){ if(cardLocked(id)){ var e=document.getElementById('bet-msg-'+id); if(e){ e.textContent='Locked: pehle result daalo.'; e.className='bet-msg err'; } return Promise.resolve(); } return s0.apply(this,arguments); };
+      s1.__krs=true; window.spiBetSave=s1;
+    }
+  }
+  L.wrap=wrap;
+  try{ document.addEventListener('DOMContentLoaded',wrap); window.addEventListener('load',wrap); }catch(e){}   // Bet wala hissa page ke aakhir mein banta hai
+  return L;
+})();
+KRS_LOCK.cfg.calc=function(m,d){ ypePred(m,d); };
+KRS_LOCK.wrap();
+
+function renderCard(m){ krsRenderCardRaw(m); KRS_LOCK.apply(m); }
+function krsRenderCardRaw(m){
   var id=m.id, col=m.col, r=hexRgb(col);
   var el=document.getElementById('card-'+id);
   if(!el){ dbg('card-'+id+' not found!'); return; }
