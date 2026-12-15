@@ -11,6 +11,7 @@
 <title>Kairos Ledger</title>
 <!-- Encrypted Account Viewer & Live Phone Bet Merger (AES-256-GCM + PBKDF2-SHA256) -->
 <!-- 13 Dec 2026: Dashboard tab (default): net / ROI, month calendar, daily stake vs net, signals, Market x Model report, scoreboards. -->
+<!-- 15 Dec 2026: Dashboard: Bankroll card (rollovers: own money vs winnings, month by month). -->
 <style>
 :root{--bg:#070913;--card:#0f172a;--card2:#0b1222;--border:#1e293b;--primary:#3b82f6;--gold:#f59e0b;--green:#34d399;--red:#f87171;--text:#f8fafc;--muted:#94a3b8}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -265,6 +266,45 @@ svg.db-spark{display:block;width:100%;height:74px;margin:12px 0 6px}
   .db-bars{height:262px;gap:5px}
   .db-stack{gap:14px}
   .db-nat,.db-stack{align-self:start}
+}
+/* bankroll · rollovers (15 Dec 2026) */
+#db-roll{scroll-margin-top:72px}
+.db-rk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.db-rkc{background:rgba(255,255,255,.03);border:1px solid rgba(148,163,184,.12);border-radius:12px;padding:10px 11px 9px;min-width:0}
+.db-rkc .db-kl{margin-bottom:4px}
+.db-rkv{font:800 18px/1.15 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.db-rkc .db-ks{margin-top:4px}
+.db-rg{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.db-rg>*{min-width:0}
+.db-rc{position:relative;height:136px}
+.db-rc svg{display:block;width:100%;height:100%}
+.db-rz{position:absolute;left:0;transform:translateY(-50%);font:600 9.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#94a3b8;background:rgba(10,17,32,.85);padding:2px 4px;border-radius:5px;pointer-events:none}
+.db-rdot{position:absolute;width:9px;height:9px;border-radius:50%;background:#fb7185;box-shadow:0 0 0 3px rgba(251,113,133,.28);transform:translate(-50%,-50%);pointer-events:none}
+.db-rlab{position:absolute;transform:translateY(-58%);font:700 10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#fecdd3;background:rgba(10,17,32,.92);border:1px solid rgba(251,113,133,.42);padding:3px 6px;border-radius:7px;white-space:nowrap;pointer-events:none}
+.db-rax{display:flex;justify-content:space-between;font:10px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#64748b;margin-top:5px}
+.db-rh{margin-bottom:2px;align-items:baseline}
+.db-rsub{font-size:10.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.db-rh .db-x b{color:#dbe4f0;font-weight:600}
+.db-ro{padding:9px 0;border-bottom:1px solid rgba(148,163,184,.1);cursor:pointer}
+.db-ro:last-child{border-bottom:none}
+.db-ro .db-bd2{margin-top:3px;line-height:1.45}
+.db-rn{display:inline-block;min-width:27px;color:var(--muted);font-weight:700}
+.db-ro.open .db-rn{color:var(--red)}
+.db-ropen{color:#fda4af;border-color:rgba(251,113,133,.45)}
+.db-rmore summary{cursor:pointer;font-size:11.5px;color:#93c5fd;padding:8px 0 2px;list-style:none}
+.db-rmore summary::-webkit-details-marker{display:none}
+.db-rm{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(148,163,184,.1);cursor:pointer}
+.db-rm:last-child{border-bottom:none}
+.db-rm.on .db-mol{color:#93c5fd}
+.db-bar i.amb{background:linear-gradient(90deg,#d97706,#f5b942)}
+#db-rollchip{cursor:pointer}
+.db-nw{white-space:nowrap}
+.db-foot b{white-space:nowrap}
+@media (min-width:560px){ .db-rk{grid-template-columns:repeat(4,1fr)} .db-rkv{font-size:16px} }
+@media (min-width:900px){
+  .db-rk{gap:12px} .db-rkc{padding:13px 14px 12px} .db-rkv{font-size:21px}
+  .db-rg{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px}
+  .db-rc{height:190px}
 }
 </style>
 </head>
@@ -1475,6 +1515,7 @@ function tClr(){ var n=tName(); TF[n]={q:'', open:tS(n).open, c:{}}; tDraw(); }
 // One screen for a period (this month by default): net / ROI, month calendar, daily stake vs net, signals,
 // Market x Model report (Total Bet / Received / Profit-Loss / Jodi-Andar-Bahar hits / Commission earned-lost),
 // model / market / khaiwala scoreboards. Reads the same bets as Summary: Entry tab + live phone bets, my stake only.
+// 15 Dec 2026: + Bankroll card (rollovers: how much own money was in play, how often, month by month).
 // Pending bets count as money spent until the result comes (same rule as Summary).
 var DB = { mon:'__cur__', day:null }, DBR = { std:0.05, by:{} }, DBS = [];
 var DB_COL = ['#22d3ee','#60a5fa','#a78bfa','#94a3b8','#fbbf24','#fb7185'], DB_MODS = ['V7','V5','V3'], DB_MCOL = {V7:'#4f8cff', V5:'#a78bfa', V3:'#f5b942', Other:'#64748b'};
@@ -1686,6 +1727,105 @@ function dbMonthRows(D, months){
   return '<div id="db-months">'+months.slice().reverse().map(function(m){ var a=by[m], w=mx?Math.max(2, Math.round(Math.abs(a.n)/mx*100)):0;
     return '<div class="db-mo" onclick="dbSet(\'mon\',\''+m+'\')"><div class="db-mol">'+monLabel(m)+'</div><div class="db-mob"><div class="db-bar" style="margin:0 0 4px"><i class="'+(a.n>=0?'pos':'neg')+'" style="width:'+w+'%"></i></div><div class="db-x">'+dbPl(a.b,'bet')+' \u00B7 '+dbPl(a.h,'hit')+' \u00B7 staked '+rs(a.l)+' \u00B7 ROI '+pct(a.n,a.l)+'</div></div><div class="db-mon db-num '+cls(a.n)+'">'+dbS(a.n)+'</div></div>'; }).join('')+'</div>';
 }
+// ── Bankroll · rollovers (15 Dec 2026) ─────────────────────────────────────────────────────────────────
+// Running balance for the period, starting at Rs 0. Bets are taken in result order: date, then the market's place in the day,
+// then entry order. All bets on one result are paid before it comes:  low = balance - (stake - commission),  balance = low + winnings.
+// Below Rs 0 = your own money is in play. One ROLLOVER = one such stretch, until hits bring the balance back to Rs 0 or above.
+// Pending bets count as money spent (same rule as the rest of the Dashboard).
+function dbRoll(L){
+  var S=L.filter(function(b){ return b.t!==null; }).map(function(b){ var s=matSlot(b.mkt); return {b:b, s:(s<0?9:s)}; })
+         .sort(function(x,y){ return (x.b.t-y.b.t) || (x.s-y.s) || (x.b.i-y.b.i); });
+  var G=[], g=null, bet=0, net=0;
+  S.forEach(function(x){ var b=x.b;
+    if(!g || g.t!==b.t || g.s!==x.s){ g={t:b.t, s:x.s, mkt:b.mkt, out:0, back:0, n:0, low:0, aft:0}; G.push(g); }
+    g.out+=b.mj-b.mn; g.back+=b.mj; g.n++; bet+=b.ml; net+=b.mn; });
+  var bal=0, R=[], cur=null;
+  G.forEach(function(g){
+    g.low=bal-g.out; g.aft=g.low+g.back;
+    if(g.low<0 && !cur) cur={from:g.t, to:g.t, low:0, lowG:g, draws:0, bets:0, toMkt:'', open:true};
+    if(cur){
+      cur.draws++; cur.bets+=g.n; cur.to=g.t;
+      if(g.low<cur.low){ cur.low=g.low; cur.lowG=g; }
+      if(g.aft>=0){ cur.toMkt=g.mkt; cur.open=false; R.push(cur); cur=null; }
+    }
+    bal=g.aft;
+  });
+  if(cur) R.push(cur);
+  var pk=null, tot=0; R.forEach(function(r){ tot+=-r.low; if(!pk || r.low<pk.low) pk=r; });
+  return {G:G, R:R, pk:pk, peak:pk?-pk.low:0, tot:tot, bal:bal, bet:bet, net:net, n:S.length};
+}
+function dbRollDay(t){ return dayLabel(t).replace(/ \d\d$/,''); }
+function dbRollSpan(a, b){
+  var p=dayParts(a), q=dayParts(b);
+  if(a===b) return p.d+' '+MON[p.m-1];
+  return (p.m===q.m && p.y===q.y) ? (p.d+' \u2013 '+q.d+' '+MON[q.m-1]) : (p.d+' '+MON[p.m-1]+' \u2013 '+q.d+' '+MON[q.m-1]);
+}
+function dbRollX(X){ if(!(X.peak>0)) return '\u2014'; var v=X.bet/X.peak; return (v>=100 ? String(Math.round(v)) : v.toFixed(1))+'\u00D7'; }
+function dbRollChart(X, ds){   // step line of the balance: red below zero (own money in play), green above (playing on winnings)
+  var G=X.G; if(!G.length) return '';
+  var t0=G[0].t, t1=G[G.length-1].t; if(ds.length){ t0=Math.min(t0, ds[0].t); t1=Math.max(t1, ds[ds.length-1].t); }
+  var span=t1-t0+1, W=600, H=160, pt=8, pb=14, dx=0.06, mn=0, mx=0;
+  G.forEach(function(g){ if(g.low<mn) mn=g.low; if(g.aft>mx) mx=g.aft; });
+  var rg=(mx-mn)||1;
+  function xd(g){ return (g.t-t0)+(Math.min(g.s,6)+1)/8; }
+  function PX(d){ return (d/span*W).toFixed(1); }
+  function Y(v){ return pt+(1-(v-mn)/rg)*(H-pt-pb); }
+  var y0=Y(0).toFixed(1), p='M0 '+y0;
+  G.forEach(function(g){ var d=xd(g); p+=' H'+PX(d-dx)+' V'+Y(g.low).toFixed(1)+' H'+PX(d)+' V'+Y(g.aft).toFixed(1); });
+  p+=' H'+W;
+  var area=p+' V'+y0+' H0 Z';
+  var h='<div class="db-rc" id="db-roll-chart"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><defs>'
+    +'<clipPath id="dbrA"><rect x="0" y="0" width="'+W+'" height="'+y0+'"/></clipPath><clipPath id="dbrB"><rect x="0" y="'+y0+'" width="'+W+'" height="'+(H-y0).toFixed(1)+'"/></clipPath></defs>'
+    +'<path d="'+area+'" fill="rgba(52,211,153,.20)" clip-path="url(#dbrA)"/><path d="'+area+'" fill="rgba(251,113,133,.26)" clip-path="url(#dbrB)"/>'
+    +'<line x1="0" y1="'+y0+'" x2="'+W+'" y2="'+y0+'" stroke="rgba(148,163,184,.5)" stroke-width="1" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>'
+    +'<path d="'+p+'" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke" clip-path="url(#dbrA)"/>'
+    +'<path d="'+p+'" fill="none" stroke="#fb7185" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke" clip-path="url(#dbrB)"/></svg>'
+    +'<span class="db-rz" style="top:'+(y0/H*100).toFixed(2)+'%">\u20B90</span>';
+  if(X.pk){
+    var dg=X.pk.lowG, fx=(xd(dg)-dx/2)/span*100, fy=Y(dg.low)/H*100;
+    h+='<i class="db-rdot" style="left:'+fx.toFixed(2)+'%;top:'+fy.toFixed(2)+'%"></i>'
+      +'<span class="db-rlab" id="db-roll-lab" style="top:'+fy.toFixed(2)+'%;'+(fx<50 ? 'left:calc('+fx.toFixed(2)+'% + 9px)' : 'right:calc('+(100-fx).toFixed(2)+'% + 9px)')+'">'+rs(X.peak)+' \u00B7 '+dbRollDay(dg.t)+'</span>';
+  }
+  return h+'</div><div class="db-rax"><span>'+dbRollDay(t0)+'</span><span>'+dbRollDay(t1)+'</span></div>';
+}
+function dbRollRow(r, i){
+  var d=r.to-r.from+1;
+  return '<div class="db-ro'+(r.open?' open':'')+'" data-i="'+(i+1)+'" onclick="dbGo({from:\''+isoOf(r.from)+'\',to:\''+isoOf(r.to)+'\'})">'
+    +'<div class="db-bd1"><div class="db-bdn"><span class="db-rn">#'+(i+1)+'</span> '+dbRollSpan(r.from, r.to)+(r.open?' <span class="db-tag db-ropen">open</span>':'')+'</div><div class="db-num neg">'+rs(-r.low)+'</div></div>'
+    +'<div class="db-bd2">'+dbPl(d,'day')+' \u00B7 '+dbPl(r.draws,'result')+' \u00B7 '+dbPl(r.bets,'bet')+'</div>'
+    +'<div class="db-bd2">Deepest on '+dbRollDay(r.lowG.t)+', before the '+esc(r.lowG.mkt)+' result; '+(r.open ? 'not recovered yet.' : 'recovered by the '+esc(r.toMkt)+' hit on '+dbRollDay(r.to)+'.')+'</div></div>';
+}
+function dbRollMonths(D, months, cur){   // every month on its own, restarted from zero
+  var rows=months.map(function(m){ return {m:m, x:dbRoll(D.filter(function(b){ return bMon(b)===m; }))}; }), mx=0;
+  rows.forEach(function(o){ mx=Math.max(mx, o.x.peak); });
+  return '<div id="db-roll-months">'+rows.reverse().map(function(o){ var x=o.x, w=mx?Math.max(2, Math.round(x.peak/mx*100)):0;
+    return '<div class="db-rm'+(o.m===cur?' on':'')+'" data-m="'+o.m+'" onclick="dbSet(\'mon\',\''+o.m+'\')"><div class="db-mol">'+monLabel(o.m)+'</div>'
+      +'<div class="db-mob"><div class="db-bar" style="margin:0 0 4px"><i class="amb" style="width:'+w+'%"></i></div><div class="db-x">'+[dbPl(x.R.length,'rollover'), 'bet '+rs(x.bet), 'rotated '+dbRollX(x), 'net '+dbS(x.net)].map(function(t){ return '<span class="db-nw">'+t+'</span>'; }).join(' \u00B7 ')+'</div></div>'
+      +'<div class="db-mon db-num">'+rs(x.peak)+'</div></div>'; }).join('')+'</div>';
+}
+function dbRollCard(D, X, days, months, cur, pLab){
+  if(!X.G.length) return '';
+  var isAll=(cur==='all'), R=X.R, pk=X.pk, last=R[R.length-1], isNow=isAll || cur===monKey(todayNo());
+  var h='<div class="db-c db-s12" id="db-roll" data-n="'+R.length+'" data-peak="'+Math.round(X.peak)+'" data-tot="'+Math.round(X.tot)+'" data-bal="'+Math.round(X.bal)+'" data-bet="'+Math.round(X.bet)+'">'
+    +'<div class="db-h"><div class="db-t">Bankroll \u00B7 rollovers</div><div class="db-x">'+esc(pLab)+' \u00B7 your own money vs winnings</div></div>';
+  h+='<div class="db-rk" id="db-roll-k">'
+    +'<div class="db-rkc"><div class="db-kl">Rollovers</div><div class="db-rkv" id="db-roll-n">'+R.length+'</div><div class="db-ks">'+(R.length===1?'time':'times')+' your own money went in</div></div>'
+    +'<div class="db-rkc"><div class="db-kl">Most from pocket</div><div class="db-rkv neg" id="db-roll-peak">'+rs(X.peak)+'</div><div class="db-ks" id="db-roll-when">'+(pk?'<b>'+dbRollDay(pk.lowG.t)+'</b>, before the '+esc(pk.lowG.mkt)+' result':'&nbsp;')+'</div></div>'
+    +'<div class="db-rkc"><div class="db-kl">Money rotated</div><div class="db-rkv" id="db-roll-x">'+dbRollX(X)+'</div><div class="db-ks"><b>'+rs(X.bet)+'</b> bet on that pocket money</div></div>'
+    +'<div class="db-rkc"><div class="db-kl">'+(isNow?'Right now':'Month end')+'</div><div class="db-rkv '+cls(X.bal)+'" id="db-roll-now">'+dbS(X.bal)+'</div><div class="db-ks" id="db-roll-state">'
+      +(X.bal<0 ? 'your own money is in \u00B7 rollover #'+R.length+' since '+dbRollDay(last.from) : (X.bal>0 ? (isNow?'playing on winnings':'closed on winnings') : 'even: none of your own money is in'))+'</div></div>'
+    +'</div>';
+  var rows=R.map(function(r,i){ return dbRollRow(r,i); }).reverse(), rest=rows.slice(4);
+  h+='<div class="db-rg"><div>'+dbRollChart(X, dbUpto(days))
+    +'<div class="db-leg"><span><i style="background:rgba(251,113,133,.65)"></i>your own money in play</span><span><i style="background:rgba(52,211,153,.6)"></i>playing on winnings</span></div>'
+    +'<div class="db-foot" style="margin-top:9px">The balance starts at \u20B90 '+(isAll?'before the first bet ('+dayLabel(X.G[0].t)+')':'on the 1st')+'. Each bet takes out its stake minus commission; a hit puts the winnings in. Below \u20B90 your own money is in play: that stretch is one <b>rollover</b>, until hits bring the balance back to \u20B90 or above. Bets are counted in the order the results come.'
+    +(isAll?' All time keeps one running balance, so earlier winnings carry forward; the month rows restart from \u20B90.':'')+'</div></div>';
+  h+='<div><div class="db-h db-rh"><div class="db-rsub">Rollovers \u00B7 '+esc(pLab)+'</div><div class="db-x">'+(R.length>1?'all together <b id="db-roll-tot">'+rs(X.tot)+'</b> \u00B7 ':'')+'tap one for its bets</div></div>'
+    +'<div id="db-roll-rounds">'+rows.slice(0,4).join('')+(rest.length?'<details class="db-rmore"><summary>Show '+dbPl(rest.length,'earlier rollover')+'</summary>'+rest.join('')+'</details>':'')+'</div>'
+    +'<div class="db-h db-rh" style="margin-top:14px"><div class="db-rsub">Month by month</div><div class="db-x">each month from \u20B90 \u00B7 right: most from pocket</div></div>'+dbRollMonths(D, months, cur)+'</div></div>';
+  return h+'</div>';
+}
+function dbRollGo(){ var e=$('db-roll'); if(e && e.scrollIntoView){ try{ e.scrollIntoView({behavior:'smooth', block:'start'}); }catch(x){ e.scrollIntoView(); } } }
 function vDash(){
   var D=dbMine();
   if(!D.length) return '<div class="para">No bets yet. Add a bet from a model page or the Sheet and it will show here.</div>';
@@ -1698,6 +1838,7 @@ function vDash(){
   if(DB.day!==null && !F.some(function(b){ return b.t===DB.day; })) DB.day=null;
   var pLab=isAll?'All time':monLabel(cur), span=act.length ? (dayLabel(act[0].t).replace(/ \d\d$/,'')+(act.length>1?' \u2013 '+dayLabel(act[act.length-1].t):' '+String(dayParts(act[0].t).y).slice(2))) : '';
   DBS=dbSignals(F, A, days);
+  var RX=dbRoll(F);
   var story=[], T0=todayNo();
   if(DBS.best) story.push('Carried by <b>'+esc(DBS.best.mkt)+' \u00B7 '+esc(DBS.best.mod)+'</b> ('+dbS(DBS.best.a.n)+')');
   if(DBS.worst) story.push((story.length?'biggest drag ':'Biggest drag ')+'<b>'+esc(DBS.worst.mkt)+' \u00B7 '+esc(DBS.worst.mod)+'</b> ('+dbS(DBS.worst.a.n)+')');
@@ -1720,7 +1861,8 @@ function vDash(){
   h+='<div class="db-c db-hero '+(A.n>0?'up':(A.n<0?'dn':''))+' db-s5"><div class="db-t">Net profit \u00B7 '+esc(pLab)+'</div>'
     +'<div class="db-heron '+cls(A.n)+'" id="db-net">'+dbS(A.n)+'</div>'
     +'<div class="db-chips"><span class="db-chip '+cls(A.n)+'" id="db-roi">ROI '+(pct(A.n,A.l)||'0.0%')+'</span><span class="db-chip" id="db-hits">'+dbPl(A.h,'hit')+' / '+dbPl(A.b,'bet')+'</span>'
-    +(A.pend?'<span class="db-chip amb" id="db-pend">'+A.pend+' pending \u00B7 '+rs(A.pAmt)+'</span>':'')+'</div>'
+    +(A.pend?'<span class="db-chip amb" id="db-pend">'+A.pend+' pending \u00B7 '+rs(A.pAmt)+'</span>':'')
+    +(RX.G.length?'<span class="db-chip" id="db-rollchip" onclick="dbRollGo()">'+dbPl(RX.R.length,'rollover')+' \u00B7 pocket max '+rs(RX.peak)+'</span>':'')+'</div>'
     +dbArea(days, 320, 74, 'dbg1')
     +'<div class="db-foot" id="db-story">'+(story.length?story.join('; ')+'.':'Running total, day by day.')+(cmp?'<br><span id="db-cmp">'+cmp+'</span>':'')+'</div></div>';
   // KPI tiles
@@ -1742,6 +1884,8 @@ function vDash(){
   h+='<div class="db-c db-s6 db-nat"><div class="db-h"><div class="db-t">Daily stake vs net</div><div class="db-x">tap a bar for that day</div></div>'+dbBars(days, DB.day)
     +'<div class="db-leg"><span><i style="background:rgba(148,163,184,.4)"></i>staked</span><span><i style="background:#34d399"></i>net profit</span><span><i style="background:#fb7185"></i>net loss</span></div>'
     +(isAll?dbDayPanel(F, DB.day):'')+'</div>';
+  // bankroll: own money vs winnings
+  h+=dbRollCard(D, RX, days, months, cur, pLab);
   // signals
   if(DBS.length) h+='<div class="db-c db-s12"><div class="db-h"><div class="db-t">What the numbers say</div><div class="db-x">'+esc(pLab)+' \u00B7 facts from your own bets</div></div><div class="db-sigs" id="db-sigs">'
     +DBS.map(function(s,i){ var go=(s.mkt||s.kw||s.res); return '<div class="db-sig '+s.tone+'"'+(go?' onclick="dbSig('+i+')"':'')+'><div class="db-sgi">'+s.ic+'</div><div><div class="db-sgt">'+s.t+'</div><div class="db-sgb">'+s.h+'</div></div></div>'; }).join('')+'</div></div>';
