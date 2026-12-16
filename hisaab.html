@@ -12,6 +12,7 @@
 <!-- Encrypted Account Viewer & Live Phone Bet Merger (AES-256-GCM + PBKDF2-SHA256) -->
 <!-- 13 Dec 2026: Dashboard tab (default): net / ROI, month calendar, daily stake vs net, signals, Market x Model report, scoreboards. -->
 <!-- 15 Dec 2026: Dashboard: Bankroll card (rollovers: own money vs winnings, month by month). -->
+<!-- 16 Dec 2026: the night market (result next morning) is counted on the day it was played (D-1), the way the khaiwala closes the day. -->
 <style>
 :root{--bg:#070913;--card:#0f172a;--card2:#0b1222;--border:#1e293b;--primary:#3b82f6;--gold:#f59e0b;--green:#34d399;--red:#f87171;--text:#f8fafc;--muted:#94a3b8}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -496,6 +497,20 @@ function qHit(hay, words){
   return true;
 }
 
+// ── The night market is counted on the day it was played (D-1; 16 Dec 2026) ────────────────────────────
+// Night market = the first market slot (matSlot 0): played at night, its result comes the next morning. Khaiwalas close a day's
+// account only after that result, so in the ledger such a bet belongs to the day before its result. Sheet copies made since
+// 16 Dec 2026 already store it that way (conv.night_day = 'D-1'); phone bets and older saved copies carry the result day and
+// are moved here. Model pages keep the result day.
+// On every bet: b.t / b.d = ledger day; b.rd = the morning the result comes (night market only).
+function hkNight(m){ return matSlot(m)===0; }
+function hkD1Data(){ return !!(HK.data && HK.data.conv && HK.data.conv.night_day==='D-1'); }
+function hkDayLike(src, t){ var p=dayParts(t); return /^\d{2} [A-Za-z]{3} \d{4}$/.test(String(src).trim()) ? p2(p.d)+' '+MON[p.m-1]+' '+p.y : dayLabel(t); }
+function hkD1(b, move){ if(b.t===null || !hkNight(b.mkt)) return; if(move){ b.t-=1; b.d=hkDayLike(b.d, b.t); } b.rd=b.t+1; }
+function hkResOn(b){ return (b.rd===undefined || b.rd===null) ? '' : dayLabel(b.rd).replace(/ \d\d$/,'').replace(' ','\u00A0'); }
+function hkResTxt(b){ var on=hkResOn(b); return b.rn ? ' <span class="rn">result '+esc(b.rn)+(on?' \u00B7 '+on:'')+'</span>' : (on ? ' <span class="rn">result on '+on+'</span>' : ''); }
+function hkD1Note(name, tail){ return name ? esc(name)+' is counted on the day it was played'+tail : ''; }
+
 // ── Phone bet builder + grading via spi_results.json ───────────────────────────────────────────────────
 function hkBuildPhone(){
   HK.pb=[]; HK.kwRates={};
@@ -503,7 +518,8 @@ function hkBuildPhone(){
   (p.kw||[]).forEach(function(k){ if(k && k.name) HK.kwRates[k.name]=Number(k.comm)||0; });
   p.bets.forEach(function(b){
     if(!b || b.deleted || b.synced) return;
-    var t=parseDay(b.d); if(t===null) return;
+    var rt=parseDay(b.d); if(rt===null) return;
+    var ngt=hkNight(b.mkt), t=ngt?rt-1:rt;          // night market: ledger day = the day played; b.d (the result morning) still picks the result below
     var dl=dayLabel(t), mon=monKey(t), khel=b.khel||'Jodi';
     var numsArr=Array.isArray(b.nums)?b.nums.map(Number):[], n=Number(b.n)||numsArr.length||0, mrNum=Number(b.mr)||0;
     var rm = HK.spiRes ? (HK.spiRes[b.mkt] || HK.spiRes[String(b.mkt||'').split(' ')[0]]) : null;
@@ -518,7 +534,7 @@ function hkBuildPhone(){
     var mc=Math.round(ml*(HK.kwRates[b.kw]||0)), mn=mj+mc-ml, mrTxt=rs(mrNum), numsTxt=numsArr.map(p2).join(' ');
     HK.pb.push({d:dl, mkt:b.mkt, mod:b.mod, khel:khel, kw:b.kw, n:String(n), mr:mrTxt, ar:'', res:res,
                 note:'Phone entry'+(rn?', result '+rn:''), ml:ml, al:0, mj:mj, aj:0, mc:mc, ac:0, mn:mn, an:0,
-                mon:mon, nums:numsTxt, rn:rn, t:t, hay:hayOf([dl,b.mkt,b.mod,khel,b.kw,mrTxt,numsTxt,rn,'Phone entry']), i:0, phone:true});
+                mon:mon, nums:numsTxt, rn:rn, t:t, rd:(ngt?rt:null), hay:hayOf([dl,b.mkt,b.mod,khel,b.kw,mrTxt,numsTxt,rn,'Phone entry']), i:0, phone:true});
   });
 }
 function hkSaarClone(rows){ return (rows||[]).map(function(r){ return r.slice(); }); }
@@ -598,7 +614,7 @@ function entryModel(){
   for(var i=hi+1;i<E.length;i++){ var r=E[i]; if(!cell(r,ix.d).trim()) continue;
     var b={d:cell(r,ix.d), mkt:cell(r,ix.mkt), mod:cell(r,ix.mod), khel:cell(r,ix.khel)||'Jodi', kw:cell(r,ix.kw), n:cell(r,ix.n), mr:cell(r,ix.mr), ar:cell(r,ix.ar), res:cell(r,ix.res).trim(), note:cell(r,ix.note),
            ml:num(cell(r,ix.ml)), al:num(cell(r,ix.al)), mj:num(cell(r,ix.mj)), aj:num(cell(r,ix.aj)), mc:num(cell(r,ix.mc)), ac:num(cell(r,ix.ac)), mn:num(cell(r,ix.mn)), an:num(cell(r,ix.an)), mon:cell(r,ix.mon), nums:'', rn:''};
-    b.t=parseDay(b.d); b.hay=hayOf([b.d,b.mkt,b.mod,b.khel,b.kw,b.mr,b.ar,b.note]); b.i=out.length; out.push(b); }
+    b.t=parseDay(b.d); hkD1(b, !hkD1Data()); b.hay=hayOf([b.d,b.mkt,b.mod,b.khel,b.kw,b.mr,b.ar,b.note]); b.i=out.length; out.push(b); }
   (HK.pb||[]).forEach(function(b){ var c=Object.assign({},b); c.i=out.length; out.push(c); });
   return out;
 }
@@ -613,7 +629,7 @@ function ledgerModel(){
   for(var i=hi+1;i<L.length;i++){ var r=L[i]; if(!cell(r,ix.d).trim()) continue;
     var b={d:cell(r,ix.d), mkt:cell(r,ix.mkt), mod:cell(r,ix.mod), khel:cell(r,ix.khel)||'Jodi', kw:cell(r,ix.kw), n:cell(r,ix.n), mr:cell(r,ix.mr), ar:'', res:(num(cell(r,ix.hit))>0?'Haan':'Nahi'), note:cell(r,ix.note),
            ml:num(cell(r,ix.ml)), al:0, mj:num(cell(r,ix.mj)), aj:0, mc:num(cell(r,ix.mc)), ac:0, mn:num(cell(r,ix.mn)), an:0, mon:cell(r,ix.mon), nums:cell(r,ix.nums).trim(), rn:cell(r,ix.rn).trim()};
-    b.t=parseDay(b.d); b.hay=hayOf([b.d,b.mkt,b.mod,b.khel,b.kw,b.mr,b.nums,b.rn,b.note]); b.i=out.length; out.push(b); }
+    b.t=parseDay(b.d); hkD1(b, !hkD1Data()); b.hay=hayOf([b.d,b.mkt,b.mod,b.khel,b.kw,b.mr,b.nums,b.rn,b.note]); b.i=out.length; out.push(b); }
   (HK.pb||[]).forEach(function(b){ if(b.res==='Haan'||b.res==='Nahi'){ var c=Object.assign({},b); c.i=out.length; out.push(c); } });
   return out;
 }
@@ -622,7 +638,7 @@ function betHtml(b, o){
   var mine = (o.who!=='P') && b.ml>0, amt=mine?b.mn:b.an;
   var bd = b.res==='Haan' ? '<span class="bdg y">WON</span>' : (b.res==='Nahi' ? '<span class="bdg x">LOST</span>' : '<span class="bdg p">PENDING</span>');
   var h='<div class="bet" data-i="'+b.i+'"><div class="r1"><div>'+esc(b.mkt)+' \u00B7 '+esc(b.mod)+(b.khel!=='Jodi'?' \u00B7 '+esc(b.khel):'')+'</div><div class="amt '+cls(amt)+'">'+(mine?'':esc(HK.P)+' ')+rs(amt)+'</div></div>';
-  h+='<div class="r2">'+(o.date?esc(b.d)+' \u00B7 ':'')+esc(b.kw)+' \u00B7 '+esc(b.n)+' \u00D7 '+esc(mine?b.mr:b.ar)+bd+(b.phone?'<span class="bdg ph">PHONE</span>':'')+(b.rn?' <span class="rn">result '+esc(b.rn)+'</span>':'')+'</div>';
+  h+='<div class="r2">'+(o.date?esc(b.d)+' \u00B7 ':'')+esc(b.kw)+' \u00B7 '+esc(b.n)+' \u00D7 '+esc(mine?b.mr:b.ar)+bd+(b.phone?'<span class="bdg ph">PHONE</span>':'')+hkResTxt(b)+'</div>';
   if(mine && b.al>0) h+='<div class="r3">'+esc(HK.P)+': '+esc(b.n)+' \u00D7 '+esc(b.ar)+' \u2192 net <span class="'+cls(b.an)+'">'+rs(b.an)+'</span></div>';
   if(b.nums) h+='<div class="r3 nums">'+esc(b.nums)+'</div>';
   if(b.note) h+='<div class="r3">'+esc(b.note)+'</div>';
@@ -885,7 +901,7 @@ function vMat(){
 
   var pLab = (curMon!=='all' ? monLabel(curMon) : (MAT.yr!=='all' ? 'Year '+MAT.yr : 'All Time')) + (MAT.kw!=='all' ? ' · '+MAT.kw : '');
   var h='<div class="ttl2">Daily Sheet (Day 1&ndash;31 &times; Market &times; Model)</div>'
-    +'<div class="para">Matches your sheet format: Days 1&ndash;31 by market &amp; model, plus the day-count / profit summary below. Updates automatically from your phone bets &amp; Sheet.</div>';
+    +'<div class="para">Matches your sheet format: Days 1&ndash;31 by market &amp; model, plus the day-count / profit summary below. Updates automatically from your phone bets &amp; Sheet. '+hkD1Note(labs[0], ' (its result comes the next morning), the way the khaiwala closes the day.')+'</div>';
   if(HK.pb && HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' live phone bet(s) merged automatically.</div>';
 
   h+='<div class="flt">'
@@ -1631,7 +1647,7 @@ function dbDayPanel(F, sel){
   var h='<div class="db-dp" id="db-daypanel"><div class="db-dph"><div><b>'+p.d+' '+MON[p.m-1]+' '+p.y+'</b> <span class="db-x">'+WDN[p.w]+'</span></div><div class="db-num '+cls(a.n)+'">'+dbS(a.n)+'</div></div>'
     +'<div class="db-x" style="margin-bottom:4px">Staked '+rs(a.l)+' \u00B7 '+dbPl(a.b,'bet')+' \u00B7 '+dbPl(a.h,'hit')+(a.pend?' \u00B7 '+a.pend+' pending':'')+'</div>';
   h+=L.map(function(b){ var pd=dbPend(b);
-    return '<div class="db-br"><div class="db-brn">'+esc(b.mkt)+' \u00B7 '+esc(b.mod)+(b.khel!=='Jodi'?' \u00B7 '+esc(b.khel):'')+'<span class="db-x"> \u00B7 '+esc(b.n)+' \u00D7 '+esc(b.mr)+' \u00B7 '+esc(b.kw)+'</span></div><div class="db-num '+(pd?'amb':cls(b.mn))+'">'+(pd?'pending':dbS(b.mn))+'</div></div>'; }).join('');
+    return '<div class="db-br"><div class="db-brn">'+esc(b.mkt)+' \u00B7 '+esc(b.mod)+(b.khel!=='Jodi'?' \u00B7 '+esc(b.khel):'')+'<span class="db-x"> \u00B7 '+esc(b.n)+' \u00D7 '+esc(b.mr)+' \u00B7 '+esc(b.kw)+(hkResOn(b)?' \u00B7 result\u00A0'+hkResOn(b):'')+'</span></div><div class="db-num '+(pd?'amb':cls(b.mn))+'">'+(pd?'pending':dbS(b.mn))+'</div></div>'; }).join('');
   return h+'<button class="btn xs" style="margin-top:8px" onclick="dbGo({from:\''+iso+'\',to:\''+iso+'\'})">Open in My Bets \u2192</button></div>';
 }
 function dbSignals(F, A, days){
@@ -1728,12 +1744,13 @@ function dbMonthRows(D, months){
     return '<div class="db-mo" onclick="dbSet(\'mon\',\''+m+'\')"><div class="db-mol">'+monLabel(m)+'</div><div class="db-mob"><div class="db-bar" style="margin:0 0 4px"><i class="'+(a.n>=0?'pos':'neg')+'" style="width:'+w+'%"></i></div><div class="db-x">'+dbPl(a.b,'bet')+' \u00B7 '+dbPl(a.h,'hit')+' \u00B7 staked '+rs(a.l)+' \u00B7 ROI '+pct(a.n,a.l)+'</div></div><div class="db-mon db-num '+cls(a.n)+'">'+dbS(a.n)+'</div></div>'; }).join('')+'</div>';
 }
 // ── Bankroll · rollovers (15 Dec 2026) ─────────────────────────────────────────────────────────────────
-// Running balance for the period, starting at Rs 0. Bets are taken in result order: date, then the market's place in the day,
-// then entry order. All bets on one result are paid before it comes:  low = balance - (stake - commission),  balance = low + winnings.
+// Running balance for the period, starting at Rs 0. Bets are taken in result order: ledger day, then the order results come in it
+// (the night market last: played at night, comes next morning), then entry order. All bets on one result are paid before it comes:
+// low = balance - (stake - commission),  balance = low + winnings.
 // Below Rs 0 = your own money is in play. One ROLLOVER = one such stretch, until hits bring the balance back to Rs 0 or above.
 // Pending bets count as money spent (same rule as the rest of the Dashboard).
 function dbRoll(L){
-  var S=L.filter(function(b){ return b.t!==null; }).map(function(b){ var s=matSlot(b.mkt); return {b:b, s:(s<0?9:s)}; })
+  var S=L.filter(function(b){ return b.t!==null; }).map(function(b){ var s=matSlot(b.mkt); return {b:b, s:(s<0?9:(s===0?6:s))}; })
          .sort(function(x,y){ return (x.b.t-y.b.t) || (x.s-y.s) || (x.b.i-y.b.i); });
   var G=[], g=null, bet=0, net=0;
   S.forEach(function(x){ var b=x.b;
@@ -1876,6 +1893,7 @@ function vDash(){
   if(!isAll){
     h+='<div class="db-c db-s6 db-nat"><div class="db-h"><div class="db-t">Month at a glance</div><div class="db-x">net per day</div></div>'+dbCalendar(days, DB.day)
       +'<div class="db-leg"><span><i style="background:rgba(52,211,153,.6)"></i>profit day</span><span><i style="background:rgba(251,113,133,.6)"></i>loss day</span><span><i style="background:#fde68a;border-radius:50%;width:7px;height:7px"></i>one dot per hit</span><span><i style="border:1px dashed rgba(245,185,66,.9)"></i>result pending</span></div>'
+      +'<div class="db-foot" id="db-d1" style="margin-top:8px">'+hkD1Note(matLabels(D)[0], '; its result comes the next morning. Same as the khaiwala\u2019s daily account.')+'</div>'
       +dbDayPanel(F, DB.day)+'</div>';
   } else {
     h+='<div class="db-c db-s6 db-nat"><div class="db-h"><div class="db-t">Month by month</div><div class="db-x">tap a month to open it</div></div>'+dbMonthRows(D, months)+'</div>';
