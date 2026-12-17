@@ -2,8 +2,9 @@
 """Kairos results (auto) - 17 Dec 2026
 
 Kaam (user ne jaisa kaha):
-  1. Har market ke result ke waqt - chart par likhe time se 15 minute pehle se - dono result chart HAR MINUTE dekhta hai.
-     Jaise hi dono chart par ek hi number aata hai, use spi_results.json mein bhar deta hai (page use khud utha lete hain).
+  1. Har market ke result ke waqt (neeche TIMES table, user ki di hui) dono result chart HAR MINUTE dekhta hai; us se 30 minute
+     pehle se har 5 minute par ek nazar (result jaldi aa jaye to).  Jaise hi dono chart par ek hi number aata hai, use
+     spi_results.json mein bhar deta hai (page use khud utha lete hain).
   2. Result aane ke baad 15 minute aur har minute dekhta hai: chart par number badle to tool mein bhi badal deta hai.
   3. 30-60 minute baad wali run sab kuch dobara milati hai; aur jab bhi agle market ki nigrani chalti hai, poore mahine ke
      purane result bhi har minute dobara milte hain.
@@ -27,25 +28,28 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July", "Augus
 RESULTS_PATH, CHECK_PATH, WORKFLOW_FILE = "spi_results.json", "results_check.json", "kairos_results.yml"
 
 # ---------------------------------------------------------------- TIME (IST) - sirf yahi table badalni hoti hai
-# expect = chart par likha time (dono chart mein jo pehle ho).  Asal mein result is se 15-40 minute baad dikhta hai.
-# open   = us tarikh ka number is waqt se pehle chart par dikhe to maana nahi jata (wahi table jo page ke OPEN mein hai).
+# Ye time user ne 17 Dec 2026 ko khud diye.
+#   aata  = result aksar is beech aata hai (sirf jaankari ke liye)
+#   watch = is waqt se HAR MINUTE chart dekhna
+#   late  = is waqt tak result na aaye to har-minute wali nigrani band (uske baad har 15 minute, phir ghante wala milan)
+#   open  = us tarikh ka number is waqt se pehle chart par dikhe to maana nahi jata (wahi table jo page ke OPEN mein hai)
+# Ghanta 24 ya us se upar = agla din: Gali raat 12 ke baad aata hai par usi (pichhli) tarikh ka hota hai.
 TIMES = {
-    "Desawar":      {"expect": (5, 0),   "open": (4, 30)},     # chart 1: 5:00 AM   chart 2: 5:30 AM
-    "Delhi":        {"expect": (15, 0),  "open": (14, 30)},    # 3:00 PM / 3:10 PM
-    "Shree Ganesh": {"expect": (16, 30), "open": (16, 0)},     # 4:30 PM / 4:30 PM
-    "Faridabad":    {"expect": (18, 0),  "open": (17, 15)},    # 6:00 PM / 6:10 PM
-    "Ghaziabad":    {"expect": (21, 45), "open": (20, 20)},    # 9:55 PM / 9:45 PM
-    "Gali":         {"expect": (23, 25), "open": (22, 45)},    # 11:25 PM / 11:30 PM (aksar raat 12 ke baad aata hai)
+    "Desawar":      {"aata": "5:00-5:30 AM",   "watch": (5, 15),  "late": (7, 30),  "open": (4, 30)},
+    "Delhi":        {"aata": "3:00-3:30 PM",   "watch": (15, 0),  "late": (17, 30), "open": (14, 30)},
+    "Shree Ganesh": {"aata": "4:30-5:00 PM",   "watch": (16, 45), "late": (19, 0),  "open": (16, 0)},
+    "Faridabad":    {"aata": "6:00-6:30 PM",   "watch": (18, 15), "late": (20, 30), "open": (17, 15)},
+    "Ghaziabad":    {"aata": "10:00-10:30 PM", "watch": (22, 15), "late": (24, 30), "open": (20, 20)},
+    "Gali":         {"aata": "12:00-12:30 AM", "watch": (24, 0),  "late": (26, 30), "open": (22, 45)},
 }
-LEAD = 15            # 'expect' se itne minute pehle se har minute dekhna
-ARM = 20             # is se bhi itne minute pehle shuru hui run rukkar intezaar karti hai (GitHub ka timer late chalta hai)
+PRE = 30             # 'watch' se itne minute pehle se har PRE_EVERY second par ek nazar (result jaldi aa jaye to chhoote nahi)
+PRE_EVERY = 300
 SETTLE = 15          # dono chart par result aane ke baad itne minute aur har minute (number badle to)
-LATE = 150           # 'expect' ke itne minute baad tak result na aaye to har-minute wali nigrani band (aam run phir bhi bhar degi)
 RECHECK = (30, 60)   # result pakka hone ke 30-60 minute baad wali run sab kuch dobara milati hai
 SINGLE_WAIT = 10     # number sirf ek chart par ho aur doosra chup ho: itne minute baad bhar do ("ek chart" ke nishaan ke saath)
-SINGLE_LATE = 60     # ya 'expect' ke itne minute baad
+SINGLE_LATE = 45     # ya 'watch' ke itne minute baad (aam run mein)
 MAX_FIX = 3          # ek baar mein is se zyada purane result badalne pade to kuch mat badlo (chart ka dhaancha badla hoga)
-MAX_RUN = 190        # ek run zyada se zyada itne minute chalti hai (Gali: 10:50 PM se 1:55 AM tak ek hi run)
+MAX_RUN = 190        # ek run zyada se zyada itne minute chalti hai
 KEEP_EVENTS = 80
 
 ENV = os.environ.get
@@ -422,7 +426,7 @@ def decide(tool, state, A, B, now, mem):
             first = mem.setdefault("first", {}).setdefault((mk, iso, which, s_val), now)
             cur = seen.get(mk) or {}
             if t is None:
-                if now - first >= mins(SINGLE_WAIT) or now >= at(d, TIMES[mk]["expect"]) + mins(SINGLE_LATE):
+                if now - first >= mins(SINGLE_WAIT) or now >= at(d, TIMES[mk]["watch"]) + mins(SINGLE_LATE):
                     writes.append((mk, d, None, s_val, "single"))
                     single_now[(mk, iso)] = (s_val, which)
             elif t != s_val:
@@ -471,29 +475,29 @@ def decide(tool, state, A, B, now, mem):
 
 
 def watch_targets(now, state):
-    """Abhi kin market par har-minute wali nigrani honi chahiye (ya thodi der mein shuru honi hai)?  -> [dict(mk, d, start, until, phase, every)]"""
+    """Abhi kin market par nigrani honi chahiye?  -> [dict(mk, d, start, until, phase, every, pre)]
+    'watch' se PRE minute pehle se: har PRE_EVERY second (pre=True) ; 'watch' se: har minute ; result pakka hone ke baad SETTLE minute har minute."""
     seen = (state or {}).get("seen") or {}
     out = []
     for mk in MARKETS:
-        d = now.date() if now >= at(now.date(), TIMES[mk]["expect"]) - mins(LEAD + ARM) else now.date() - D1
-        if closed(mk, d):
-            continue
-        exp = at(d, TIMES[mk]["expect"])
-        start, late = exp - mins(LEAD), exp + mins(LATE)
-        if not (start - mins(ARM) <= now <= late):
-            continue
-        s = seen.get(mk)
-        if s and s.get("d") == d.isoformat():
-            if s.get("src") == 2:
-                until = parse_t(s["t"]) + mins(SETTLE)
-                if now >= until:
-                    continue                           # result pakka, 15 minute bhi nikal gaye
-                tgt = {"mk": mk, "d": d, "start": start, "until": until, "phase": "settle", "every": 60}
+        for d in (now.date(), now.date() - D1):         # kal ki tarikh: Ghaziabad / Gali ki nigrani raat 12 ke baad tak chalti hai
+            if closed(mk, d):
+                continue
+            start, late = at(d, TIMES[mk]["watch"]), at(d, TIMES[mk]["late"])
+            if not (start - mins(PRE) <= now <= late):
+                continue
+            pre = now < start
+            s = seen.get(mk)
+            if s and s.get("d") == d.isoformat():
+                if s.get("src") == 2:
+                    until = parse_t(s["t"]) + mins(SETTLE)
+                    if now >= until:
+                        continue                       # result pakka, 15 minute bhi nikal gaye
+                    out.append({"mk": mk, "d": d, "start": start, "until": until, "phase": "settle", "every": 60, "pre": False})
+                else:
+                    out.append({"mk": mk, "d": d, "start": start, "until": late, "phase": "single", "every": PRE_EVERY if pre else 180, "pre": pre})
             else:
-                tgt = {"mk": mk, "d": d, "start": start, "until": late, "phase": "single", "every": 180}
-        else:
-            tgt = {"mk": mk, "d": d, "start": start, "until": late, "phase": "wait", "every": 60}
-        out.append(tgt)
+                out.append({"mk": mk, "d": d, "start": start, "until": late, "phase": "wait", "every": PRE_EVERY if pre else 60, "pre": pre})
     return out
 
 
@@ -508,9 +512,9 @@ def quick_reason(now, state, fresh):
             continue
         s = seen.get(mk)
         if not s or s.get("d") != d.isoformat() or s.get("src") != 2:
-            late = at(d, TIMES[mk]["expect"]) + mins(LATE)
-            if now <= late or (now <= late + mins(360) and now.minute % 15 < 5):
-                return f"{mk} {day_txt(d)} abhi pakka nahi"
+            late = at(d, TIMES[mk]["late"])
+            if late < now <= late + mins(360) and now.minute % 15 < 5:
+                return f"{mk} {day_txt(d)} abhi tak pakka nahi"
         if s and s.get("t"):
             age = (now - parse_t(s["t"])).total_seconds() / 60
             if RECHECK[0] <= age < RECHECK[1]:
@@ -614,7 +618,7 @@ def show(now, cache, A, B, plan, active):
     for tgt in active or []:
         mk, d = tgt["mk"], tgt["d"]
         a = (A or {}).get((mk, d)); b = (B or {}).get((mk, d)); t = to_int((tool.get(mk) or {}).get(d.isoformat()))
-        log(f"{now:%H:%M} {mk} {day_txt(d)} | chart 1: {p2(a) if A is not None else 'nahi khula'} | chart 2: {p2(b) if B is not None else 'nahi khula'} | tool: {p2(t)} | {tgt['phase']}")
+        log(f"{now:%H:%M} {mk} {day_txt(d)} | chart 1: {p2(a) if A is not None else 'nahi khula'} | chart 2: {p2(b) if B is not None else 'nahi khula'} | tool: {p2(t)} | {tgt['phase']}{' (5 min)' if tgt.get('pre') else ''}")
     if not active:
         log(f"{now:%H:%M} milan | chart 1: {'theek' if plan['okA'] else ('nahi khula' if A is None else 'bharosa nahi')} | chart 2: {'theek' if plan['okB'] else ('nahi khula' if B is None else 'bharosa nahi')} | likha: {len(plan['writes'])} | sawaal: {len(plan['issues'])}")
     for i in plan["issues"]:
@@ -639,15 +643,7 @@ def run(mode="normal", repo=None):
             break
         state = cache.get("state") if "state" in cache else state0
         tg = [] if mode == "check" else watch_targets(now, state)
-        active = [x for x in tg if now >= x["start"]]
-        if tg and not active:                           # nigrani thodi der mein shuru honi hai: ruko (chart mat kholo)
-            nxt = min(x["start"] for x in tg)
-            if not told:
-                log(f"  {', '.join(x['mk'] for x in tg)} ki nigrani {nxt:%H:%M} se; tab tak intezaar")
-                told = True
-            sleep(min(30, (nxt - now).total_seconds()))
-            continue
-        if not active:
+        if not tg:
             if polls > 0:
                 break
             why = "check" if mode == "check" else quick_reason(now, state, fresh)
@@ -657,37 +653,44 @@ def run(mode="normal", repo=None):
                 log("  abhi kuch dekhna nahi")
                 break
             log(f"  milan: {why}")
-        full = (not active) or polls == 0 or polls % 10 == 0
+        elif not told:
+            log("  nigrani: " + ", ".join(f"{x['mk']} {day_txt(x['d'])} (har minute {x['start']:%H:%M} se)" for x in tg))
+            told = True
+        full = (not tg) or polls == 0 or polls % 10 == 0
         try:
-            A, B = read_charts(now, full=full, targets=tuple(x["mk"] for x in active))
+            A, B = read_charts(now, full=full, targets=tuple(x["mk"] for x in tg))
             plan = sync_once(repo, now, A, B, mem, cache, mode)
             errors = 0
         except Exception as e:  # noqa: BLE001  (ek baar ki dikkat se nigrani na ruke)
             errors += 1
             log(f"  dikkat ({type(e).__name__}: {str(e)[:120]}); {errors} baar")
-            if errors >= 5 or not active:
+            if errors >= 5 or not tg:
                 break
             cache.pop("head", None)
             sleep(20)
             continue
         polls += 1
-        show(now, cache, A, B, plan, active)
+        show(now, cache, A, B, plan, tg)
         if polls == 1 or mode == "check":
             table(now, cache.get("tool") or {}, A, B)
         if mode == "check":
             for mk, d, old, v, kind in plan["writes"]:
                 log(f"  [check] ye likhta: {mk} {day_txt(d)} " + (f"{p2(old)} -> {p2(v)}" if old is not None else p2(v)) + f" [{KIND_TXT[kind]}]")
             break
-        if not active:
+        if not tg:
             continue                                   # ek milan ho gaya; upar dobara dekho ki ab koi nigrani banti hai ya nahi
         if polls % 5 == 0 and repo.other_run_active():
             log("  ek purani run bhi chal rahi hai -> ye run band")
             break
         later = now_ist()
-        still = [x for x in watch_targets(later, cache.get("state")) if later >= x["start"]]
+        still = watch_targets(later, cache.get("state"))
         if not still:
-            continue                                   # nigrani poori (ya agli thodi der mein): upar tay hoga
-        sleep(max(5.0, min(x["every"] for x in still) - (later - now).total_seconds()))
+            continue                                   # nigrani poori: upar tay hoga
+        wake = now + datetime.timedelta(seconds=min(x["every"] for x in still))
+        starts = [x["start"] for x in still if x["pre"]]
+        if starts:
+            wake = min(wake, min(starts))              # 'watch' ka waqt aate hi har minute shuru
+        sleep(max(5.0, (wake - later).total_seconds()))
     log(f"khatam | {polls} baar chart dekhe | {(now_ist() - t0).total_seconds() / 60:.0f} minute")
 
 
