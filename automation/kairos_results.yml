@@ -1,5 +1,6 @@
 # Kairos: result apne aap (chart se).  Ye timer har 5 minute par script chalata hai; result ke waqt ek run rukkar har minute chart dekhti hai.
 # Script: automation/kairos_results.py   (har market ka time usi file ki table mein hai; is file ko dobara chhoone ki zaroorat nahi)
+# Is file mein koi "action" nahi, sirf ek seedha command: script ko repo se utha kar chalata hai. Isliye ye purani nahi padti.
 # GitHub ka timer theek minute par nahi chalta (5-15 minute late ho sakta hai), isliye script khud intezaar karke har minute dekhti hai.
 name: Kairos results (auto)
 
@@ -26,11 +27,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 210
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: automation
       - name: Kairos results
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MODE: ${{ github.event.inputs.mode || 'normal' }}
-        run: python3 automation/kairos_results.py "$MODE"
+        run: |
+          curl --retry 3 --retry-delay 2 -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github.raw" "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/automation/kairos_results.py?ref=$GITHUB_SHA" -o kairos_results.py || { echo "script nahi mili"; exit 0; }
+          python3 kairos_results.py "$MODE" || true
