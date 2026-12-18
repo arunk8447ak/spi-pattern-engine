@@ -79,7 +79,7 @@ jobs:
 
 <div class="step"><span class="n">3</span><span class="t">Is page par wapas aao</span>
 <p>Upar wali patti 5–15 minute mein hari ho jayegi: <b>"Chalu hai"</b>. Bas, kaam khatam.</p>
-<p class="note">GitHub par dekhna ho to <a class="small" href="https://github.com/arunk8447ak/spi-pattern-engine/actions/workflows/kairos_results.yml" target="_blank" rel="noopener">yahan</a> har kuch minute mein ek nayi line aati hai. Band karna ho to usi page par upar <code>…</code> → <b>Disable workflow</b>.</p></div>
+<p class="note">GitHub par dekhna ho to <a class="small" href="https://github.com/arunk8447ak/spi-pattern-engine/actions/workflows/kairos_results.yml" target="_blank" rel="noopener">yahan</a> har kuch minute mein ek nayi line aati hai. Wahin <b>"Run workflow"</b> se ek run turant khud shuru kar sakte ho. Band karna ho to usi page par upar <code>…</code> → <b>Disable workflow</b>.</p></div>
 
 <div class="step"><span class="n">i</span><span class="t">Ye kya karta hai</span>
 <p>Chhe market ke result dono result chart se <b>apne aap</b> tool mein aate hain:</p>
@@ -124,12 +124,15 @@ var KA_REPO='arunk8447ak/spi-pattern-engine', KA_WF='kairos_results.yml', KA_RAW
 function kaT(d){ var h=d.getHours(), m=d.getMinutes(); return ((h+11)%12+1)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM'); }
 function kaDay(d){ return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; }
 function kaMin(ms){ return Math.max(0, Math.round(ms/60000)); }
-/* -> Promise of {state:'on'|'late'|'stopped'|'failed'|'new'|'missing'|'exists'|'unknown', at:Date|null, min:number|null, check:object|null} */
+/* -> Promise of {state:'on'|'late'|'stopped'|'failed'|'new'|'norun'|'missing'|'exists'|'unknown', at:Date|null, min:number|null, check:object|null}
+   'new' = timer file created less than 45 minutes ago, no run yet;  'norun' = created longer ago and GitHub has still not run it once (at/min = since creation) */
 function kaStatus(){
   var chk=fetch(KA_RAW+'results_check.json?t='+Date.now()).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
   var api=fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF+'/runs?per_page=1',{headers:{'Accept':'application/vnd.github+json'}})
     .then(function(r){ if(r.status===404) return {state:'missing'}; if(!r.ok) throw new Error('HTTP '+r.status); return r.json().then(function(j){
-        var x=(j.workflow_runs||[])[0]; if(!x) return {state:'new'};
+        var x=(j.workflow_runs||[])[0];
+        if(!x) return fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF,{headers:{'Accept':'application/vnd.github+json'}}).then(function(r2){ return r2.ok?r2.json():null; }).catch(function(){ return null; })
+          .then(function(w){ var c=(w&&w.created_at)?new Date(w.created_at):null, m=c?kaMin(Date.now()-c.getTime()):null; return {state:((m!==null&&m>45)?'norun':'new'), at:c, min:m}; });
         var at=new Date(x.run_started_at||x.created_at), min=kaMin(Date.now()-at.getTime());
         if(x.status==='completed' && ['failure','timed_out','startup_failure','action_required'].indexOf(x.conclusion)>=0) return {state:'failed', at:at, min:min};
         return {state:(min<=30?'on':(min<=120?'late':'stopped')), at:at, min:min}; }); })
@@ -164,8 +167,9 @@ function kaStatus(){
     else if(s.state==='late'){ cls='warn'; h='<b>🟡 Chalu hai, par der se.</b> Aakhri run: '+when+'.<small>GitHub ka timer kabhi-kabhi der karta hai. Aadhe ghante mein dobara dekho.</small>'+x; }
     else if(s.state==='stopped'){ cls='bad'; h='<b>🔴 Ruk gaya lagta hai.</b> Aakhri run: '+kaDay(s.at)+' '+when+'.<small>Step 3 wale link par dekho; wahan "Enable workflow" likha ho to dabao.</small>'+x; }
     else if(s.state==='failed'){ cls='bad'; h='<b>🔴 Aakhri run fail hui</b> ('+when+').<small>Timer file mein gadbad ho sakti hai. Step 3 wale link par dekho.</small>'+x; }
-    else if(s.state==='new'){ cls='wait'; h='<b>⏳ Timer file ban gayi.</b><small>Pehli run 5–15 minute mein aayegi (kabhi-kabhi aadha ghanta). Ye patti khud hari ho jayegi.</small>'; }
-    else if(s.state==='exists'){ cls='ok'; h='<b>✅ Timer file bani hui hai.</b><small>Aakhri run ka time abhi nahi dekh paya (is network se GitHub ne mana kiya). Thodi der mein dobara kholo.</small>'+x; }
+    else if(s.state==='new'){ cls='wait'; h='<b>⏳ Timer file ban gayi, par abhi chalu nahi.</b><small>GitHub ki pehli run ka intezaar hai (5–15 minute, kabhi-kabhi zyada). Jab run hogi tab ye patti hari hogi; tab tak result apne aap nahi aayenge.</small>'; }
+    else if(s.state==='norun'){ cls='warn'; h='<b>🟡 Timer file bani hai, par GitHub ne ab tak ek bhi run nahi chalayi</b> (file '+ago(s.min)+' bani).<small>GitHub naye timer ko shuru karne mein kabhi-kabhi ghanton laga deta hai. Tab tak result apne aap <b>nahi</b> aayenge; haath se bharo.</small><small>Abhi ek run khud shuru karni ho to step 3 wale link par "Run workflow" dabao.</small>'; }
+    else if(s.state==='exists'){ cls='wait'; h='<b>Timer file bani hui hai.</b><small>Chal rahi hai ya nahi, ye abhi nahi dekh paya (is network se GitHub ne mana kiya). Thodi der mein dobara kholo.</small>'+x; }
     else if(s.state==='missing'){ cls='bad'; h='<b>❌ Abhi chalu nahi hai.</b><small>Neeche step 1 aur 2 karo. Phone se ho jata hai.</small>'; }
     else { cls='wait'; h='Status abhi nahi dekh paya (internet ya GitHub). Thodi der mein page dobara kholo.'; }
     box.className='kst '+cls; box.innerHTML=h; box.setAttribute('data-state', s.state);
