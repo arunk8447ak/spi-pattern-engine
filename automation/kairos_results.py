@@ -11,6 +11,8 @@ Kaam (user ne jaisa kaha):
   4. Tool mein haath se bhara result DONO chart se alag ho to use chart wale number se theek kar deta hai.
   5. Dono chart aapas mein alag hon to kuch nahi badalta - sirf results_check.json mein likh deta hai.
   Jo kuch bhi bhara / badla, results_check.json ke "events" mein likha jata hai.
+  Koi chart khulna band ho jaye (ya dobara khulne lage) to wo bhi results_check.json ke "src" mein likha jata hai
+  ("a" = chart 1, "b" = chart 2, "t" = kab se), taaki setup page bata sake ki script andhi to nahi chal rahi.
 
 Kaise chalta hai: GitHub ka timer (.github/workflows/kairos_results.yml) ise har 5 minute par shuru karta hai. GitHub theek minute par
 nahi chalata, isliye result ke waqt ek run rukkar khud har minute dekhti hai (ek waqt mein ek hi run nigrani karti hai).
@@ -49,6 +51,7 @@ RECHECK = (30, 60)   # result pakka hone ke 30-60 minute baad wali run sab kuch 
 SINGLE_WAIT = 10     # number sirf ek chart par ho aur doosra chup ho: itne minute baad bhar do ("ek chart" ke nishaan ke saath)
 SINGLE_LATE = 45     # ya 'watch' ke itne minute baad (aam run mein)
 MAX_FIX = 3          # ek baar mein is se zyada purane result badalne pade to kuch mat badlo (chart ka dhaancha badla hoga)
+SRC_EVERY = 20       # chart ke khulne / na khulne ka badlaav zyada se zyada itne minute mein ek baar likha jata hai
 MAX_RUN = 190        # ek run zyada se zyada itne minute chalti hai
 KEEP_EVENTS = 80
 
@@ -468,9 +471,18 @@ def decide(tool, state, A, B, now, mem):
     def core(x):
         return {k: v for k, v in (x or {}).items() if k not in ("updated", "src")}
     changed = core(st) != core(state if state else new_state())
+    # kaun sa chart is waqt padha ja raha hai: badlaav hone par likho (zyada se zyada SRC_EVERY minute mein ek baar, ya jab waise bhi kuch likha ja raha ho)
+    old_src = dict((state or {}).get("src") or {})
+    src_old = {k: bool(old_src.get(k, True)) for k in ("a", "b")}
+    src_now = {"a": bool(okA), "b": bool(okB)}
+    st["src"] = old_src if old_src else dict(src_now)
+    if src_now != src_old:
+        due = (not old_src.get("t")) or (now - parse_t(old_src["t"]) >= mins(SRC_EVERY))
+        if changed or writes or due:
+            st["src"] = dict(src_now, t=iso_t(now))
+            changed = True
     if changed or writes:
         st["updated"] = iso_t(now)
-        st["src"] = {"a": bool(okA), "b": bool(okB)}
     return {"writes": writes, "state": st, "state_changed": changed, "okA": okA, "okB": okB, "issues": issues}
 
 
@@ -551,6 +563,9 @@ KIND_TXT = {"fill": "bhara (dono chart)", "single": "bhara (abhi ek hi chart par
 def message(plan):
     w = plan["writes"]
     if not w:
+        s = plan["state"].get("src") or {}
+        if s.get("t") == plan["state"].get("updated") and not (s.get("a") and s.get("b")):
+            return "Kairos auto: " + ("dono chart nahi khul rahe" if not (s.get("a") or s.get("b")) else ("chart 1 nahi khul raha" if not s.get("a") else "chart 2 nahi khul raha"))
         return "Kairos auto: result check"
     parts = []
     for mk, d, old, v, kind in w[:4]:
@@ -583,7 +598,6 @@ def sync_once(repo, now, A, B, mem, cache, mode):
             files[RESULTS_PATH] = dump_results(new_tool)
         if not plan["state"].get("updated"):
             plan["state"]["updated"] = iso_t(now)
-            plan["state"]["src"] = {"a": bool(plan["okA"]), "b": bool(plan["okB"])}
         files[CHECK_PATH] = json.dumps(plan["state"], indent=1, ensure_ascii=False).encode("utf-8")
         sha = repo.commit(files, message(plan), head)
         if sha:

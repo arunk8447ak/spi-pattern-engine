@@ -119,6 +119,12 @@
   .badge-hot { background: rgba(16, 185, 129, 0.2); color: #34d399; }
   .badge-live { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
   .badge-std { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
+  .badge-warn { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  .badge-bad { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+  .ka-strip { display: none; text-decoration: none; font-size: 13px; font-weight: 600; line-height: 1.4; border-radius: 12px; padding: 11px 14px; margin: 0 0 16px 0; border: 1px solid var(--border); color: var(--text); }
+  .ka-strip.ok { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.10); color: #6ee7b7; font-weight: 500; }
+  .ka-strip.pend { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+  .ka-strip.bad { border-color: #ef4444; background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
 
   .arrow { font-size: 16px; color: var(--muted); }
 
@@ -149,6 +155,8 @@
     <div class="subtitle">Precision Signal &amp; Ledger Suite</div>
   </header>
 
+  <a href="setup.html?v=dec18auto" class="ka-strip" id="ka-strip"></a>
+
   <div class="section-label">🎯 Management & Accounts</div>
   <div class="hub-grid">
     <a href="hisaab.html?v=dec16d1" class="app-card featured">
@@ -173,15 +181,15 @@
       <span class="badge badge-hot">LIVE</span>
     </a>
 
-    <a href="setup.html?v=dec17auto" class="app-card">
+    <a href="setup.html?v=dec18auto" class="app-card">
       <div class="card-left">
-        <div class="app-icon" style="background: rgba(34, 158, 217, 0.2);">📲</div>
+        <div class="app-icon" style="background: rgba(34, 158, 217, 0.2);">⚙️</div>
         <div class="app-info">
           <h2>Result Auto</h2>
-          <p>Result apne aap, chart se &bull; ek baar ka setup</p>
+          <p id="ka-sub">Results fill in by themselves from the charts &bull; one-time setup</p>
         </div>
       </div>
-      <span class="badge badge-hot">NEW</span>
+      <span class="badge badge-std" id="ka-badge">AUTO</span>
     </a>
   </div>
 
@@ -273,5 +281,43 @@
   </div>
 </div>
 
+<script>
+var KA_REPO='arunk8447ak/spi-pattern-engine', KA_WF='kairos_results.yml', KA_RAW='https://raw.githubusercontent.com/'+KA_REPO+'/main/';
+function kaT(d){ var h=d.getHours(), m=d.getMinutes(); return ((h+11)%12+1)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM'); }
+function kaDay(d){ return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; }
+function kaMin(ms){ return Math.max(0, Math.round(ms/60000)); }
+/* -> Promise of {state:'on'|'late'|'stopped'|'failed'|'new'|'missing'|'exists'|'unknown', at:Date|null, min:number|null, check:object|null} */
+function kaStatus(){
+  var chk=fetch(KA_RAW+'results_check.json?t='+Date.now()).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
+  var api=fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF+'/runs?per_page=1',{headers:{'Accept':'application/vnd.github+json'}})
+    .then(function(r){ if(r.status===404) return {state:'missing'}; if(!r.ok) throw new Error('HTTP '+r.status); return r.json().then(function(j){
+        var x=(j.workflow_runs||[])[0]; if(!x) return {state:'new'};
+        var at=new Date(x.run_started_at||x.created_at), min=kaMin(Date.now()-at.getTime());
+        if(x.status==='completed' && ['failure','timed_out','startup_failure','action_required'].indexOf(x.conclusion)>=0) return {state:'failed', at:at, min:min};
+        return {state:(min<=30?'on':(min<=120?'late':'stopped')), at:at, min:min}; }); })
+    .catch(function(){            /* API not reachable / this network's hourly limit used up: at least say whether the timer file exists */
+      return fetch(KA_RAW+'.github/workflows/'+KA_WF+'?t='+Date.now()).then(function(r){ return {state:(r.status===200?'exists':(r.status===404?'missing':'unknown'))}; })
+        .catch(function(){ return {state:'unknown'}; }); });
+  return Promise.all([api,chk]).then(function(a){ var s=a[0]; s.at=s.at||null; s.min=(s.min===undefined?null:s.min); s.check=a[1]; return s; });
+}
+
+(function(){
+  var strip=document.getElementById('ka-strip'), badge=document.getElementById('ka-badge'), sub=document.getElementById('ka-sub');
+  function put(cls, txt, bcls, btxt, subtxt){ if(cls){ strip.className='ka-strip '+cls; strip.textContent=txt; strip.style.display='block'; } else { strip.style.display='none'; }
+    if(btxt){ badge.className='badge '+bcls; badge.textContent=btxt; } if(subtxt){ sub.textContent=subtxt; } }
+  kaStatus().then(function(s){
+    var when=s.at?kaT(s.at):'', blind=!!(s.check&&s.check.src&&s.check.src.a===false&&s.check.src.b===false);
+    strip.setAttribute('data-state', s.state);
+    if(s.state==='missing') put('pend','⚙️ Result Auto: setup pending. Tap here (1 minute, on your phone) ›','badge-warn','SETUP','One-time setup pending • 1 minute on your phone');
+    else if(s.state==='new') put('ok','● Result Auto: timer created, first run due in a few minutes ›','badge-hot','ON','Timer created • first run due in a few minutes');
+    else if(s.state==='on'||s.state==='late'){ if(blind) put('pend','⚠️ Result Auto is running but cannot open the result charts. Tap ›','badge-warn','CHECK','Running, but the result charts are not opening');
+      else put('ok','● Result Auto ON • last run '+when+' ›','badge-hot','ON','Results fill in by themselves • last run '+when); }
+    else if(s.state==='stopped') put('bad','🔴 Result Auto looks stopped (last run '+kaDay(s.at)+' '+when+'). Tap to check ›','badge-bad','CHECK','Looks stopped • last run '+kaDay(s.at)+' '+when);
+    else if(s.state==='failed') put('bad','🔴 Result Auto: the last run failed. Tap to check ›','badge-bad','CHECK','The last run failed');
+    else if(s.state==='exists') put('', '', 'badge-hot','ON','Results fill in by themselves from the charts');
+    else put('', '', '', '', '');
+  }).catch(function(){});
+})();
+</script>
 </body>
 </html>
