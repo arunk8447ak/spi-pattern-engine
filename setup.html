@@ -15,12 +15,23 @@ a.btn.green{background:#238636} a.small{color:#58a6ff;font-size:13px} .note{colo
 .kst small{display:block;color:#aeb7c0;margin-top:5px;font-size:13px}
 details.alt{margin-top:12px;border-top:1px dashed #30363d;padding-top:10px} details.alt summary{cursor:pointer;color:#58a6ff;font-size:14px}
 #kyml{width:100%;box-sizing:border-box;margin-top:10px;background:#0d1117;color:#8b949e;border:1px solid #30363d;border-radius:8px;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:8px;white-space:pre;overflow:auto}
+details.part{margin:16px 0;border:1px solid #30363d;border-radius:14px;background:#0f141b;padding:0 10px 4px}
+details.part>summary{cursor:pointer;list-style:none;padding:13px 4px;font-weight:700;font-size:17px;display:flex;align-items:center;gap:8px}
+details.part>summary::-webkit-details-marker{display:none}
+details.part>summary:after{content:'\25BE';margin-left:auto;color:#8b949e} details.part:not([open])>summary:after{content:'\25B8'}
+.pn{background:#1f6feb;color:#fff;border-radius:8px;padding:2px 8px;font-size:13px;white-space:nowrap} .ps{color:#3fb950;font-size:13px;font-weight:600;white-space:nowrap}
+.why{color:#aeb7c0;font-size:14px;margin:0 4px 8px}
+input.kin{width:100%;box-sizing:border-box;margin-top:8px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:12px}
+.ktr{font-size:14px;margin-top:10px} .ktr.ok{color:#3fb950} .ktr.bad{color:#f85149} .ktr.warn{color:#d29922} .ktr.info{color:#8b949e}
+ol.kl{margin:8px 0 8px 22px;padding:0} ol.kl li{margin:6px 0}
 </style>
 </head><body><div class="wrap">
-<h1>⚙️ Kairos Auto – ek baar ka setup</h1>
-<div class="sub">Ye kaam <b>phone se</b> ho jata hai, laptop zaroori nahi. Bas GitHub mein login chahiye.</div>
+<h1>⚙️ Kairos Auto – setup</h1>
+<div class="sub">Result apne aap tool mein aayein, iske do hisse hain. Dono <b>phone se</b> ho jate hain, ek hi baar.</div>
 
 <div id="kst" class="kst wait">Status dekh raha hoon…</div>
+
+<details class="part" id="kp1"><summary><span class="pn">Hissa 1</span> Timer file <span class="ps" id="kp1s"></span></summary>
 
 <div class="step" style="border-color:#238636"><span class="n">1</span><span class="t">Phone ke browser mein GitHub login</span>
 <p>Account: <code>arunk8447ak</code>. Pehle se login ho to ye step chhod do.</p>
@@ -77,9 +88,76 @@ jobs:
 <p class="note">File ka naam hu-ba-hu ye hona chahiye (link ise khud bhar deta hai): <code>.github/workflows/kairos_results.yml</code></p>
 </details></div>
 
-<div class="step"><span class="n">3</span><span class="t">Is page par wapas aao</span>
-<p>Upar wali patti 5–15 minute mein hari ho jayegi: <b>"Chalu hai"</b>. Bas, kaam khatam.</p>
-<p class="note">GitHub par dekhna ho to <a class="small" href="https://github.com/arunk8447ak/spi-pattern-engine/actions/workflows/kairos_results.yml" target="_blank" rel="noopener">yahan</a> har kuch minute mein ek nayi line aati hai. Wahin <b>"Run workflow"</b> se ek run turant khud shuru kar sakte ho. Band karna ho to usi page par upar <code>…</code> → <b>Disable workflow</b>.</p></div>
+<div class="step"><span class="n">3</span><span class="t">Ab Hissa 2 karo</span>
+<p>File ban gayi to upar <b>Hissa 1</b> ke aage ✓ aa jayega. Sirf is file se script kai ghante mein ek baar hi chalti hai; har 5 minute ke liye neeche <b>Hissa 2</b> chahiye.</p>
+<p class="note">GitHub par dekhna ho to <a class="small" href="https://github.com/arunk8447ak/spi-pattern-engine/actions/workflows/kairos_results.yml" target="_blank" rel="noopener">yahan</a> har run ki ek line aati hai. Wahin <b>"Run workflow"</b> se ek run turant khud shuru kar sakte ho. Band karna ho to usi page par upar <code>…</code> → <b>Disable workflow</b>.</p></div>
+</details>
+
+<details class="part" id="kp2" open><summary><span class="pn">Hissa 2</span> Bahar ka timer <span class="ps" id="kp2s"></span></summary>
+<p class="why">GitHub ka apna timer script ko har 5 minute ki jagah kai ghante mein ek baar chalata hai. Isliye ek free site (cron-job.org) har 5 minute GitHub se kahegi: "script chalao". Ek baar lag gaya to phir kuch nahi karna.</p>
+<div id="kxt" class="kst wait">Dekh raha hoon…</div>
+
+<div class="step" style="border-color:#1f6feb"><span class="n">1</span><span class="t">cron-job.org par free account</span>
+<p>Button dabao. Email aur password daalo, dono box tick karo, phir <b>Create account</b>.</p>
+<p>Email par ek link aayega; use dabao. Phir <b>Sign in</b> karo aur isi page par wapas aao.</p>
+<a class="btn" href="https://console.cron-job.org/signup" target="_blank" rel="noopener">cron-job.org kholo</a>
+<p class="note">Account pehle se hai to <a class="small" href="https://console.cron-job.org/login" target="_blank" rel="noopener">yahan login</a> kar lo.</p></div>
+
+<div class="step" style="border-color:#1f6feb"><span class="n">2</span><span class="t">GitHub par token banao</span>
+<p>Button dabao. Naam aur ijazat pehle se bhari hui khulengi. Aapko bas do kaam karne hain:</p>
+<ol class="kl"><li><b>Repository access</b> mein <b>Only select repositories</b> chuno, phir list se <b>spi-pattern-engine</b>.</li>
+<li>Sabse neeche hara <b>Generate token</b> dabao. Ek box khule to usme bhi <b>Generate token</b>.</li></ol>
+<p>Ab ek lamba token dikhega jo <code>github_pat_</code> se shuru hota hai. Uske paas wala <b>copy</b> button dabao aur isi page par wapas aao.</p>
+<a class="btn green" href="https://github.com/settings/personal-access-tokens/new?name=kairos-timer&amp;description=Kairos%3A+result+script+ko+har+5+minute+chalane+ke+liye&amp;target_name=arunk8447ak&amp;expires_in=none&amp;actions=write" target="_blank" rel="noopener">Token wala page kholo</a>
+<p class="note">Ye token sirf ek baar dikhta hai. Ye bas is ek repo ki script <b>chala</b> sakta hai; koi file nahi badal sakta.</p>
+<p class="note">GitHub password dobara pooche to daal do. Page par <b>Permissions</b> mein <b>Actions: Read and write</b> dikhna chahiye; na dikhe to wahan <b>Actions</b> jodo aur <b>Read and write</b> chuno.</p></div>
+
+<div class="step" style="border-color:#1f6feb"><span class="n">3</span><span class="t">Token yahan paste karo</span>
+<input class="kin" id="ktok" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="yahan dabaye rakho → Paste">
+<a class="btn" href="#" id="ktest">Token jaancho</a>
+<div class="ktr" id="ktr"></div>
+<a class="btn green" href="#" id="kccmd">Command copy karo</a>
+<p class="note">Token is page par kahin save nahi hota; page band karte hi chala jata hai. Copy ki hui cheez sirf cron-job.org par paste karo, kahin aur nahi.</p></div>
+
+<div class="step" style="border-color:#1f6feb"><span class="n">4</span><span class="t">cron-job.org par job banao</span>
+<p>Button dabao. Phir:</p>
+<ol class="kl"><li>Sabse neeche baayein <b>IMPORT FROM CURL</b> dabao. Khaane mein dabaye rakh kar <b>Paste</b> karo, phir <b>IMPORT</b>.</li>
+<li>Upar <b>Title</b> mein <b>Kairos</b> likho.</li>
+<li>Neeche daayein <b>CREATE</b> dabao.</li></ol>
+<a class="btn" href="https://console.cron-job.org/jobs/create" target="_blank" rel="noopener">"Create cronjob" kholo</a>
+<p class="note">Sahi paste hua ho to <b>Execution schedule</b> mein <b>Every 5 minutes</b> dikhega.</p>
+<p class="note">Login maange to login karo, phir <b>Cronjobs</b> → <b>CREATE CRONJOB</b>. <b>IMPORT FROM CURL</b> na dikhe to wahi cheez <b>URL</b> wale khaane mein paste karo; uske neeche <b>IMPORT COMMAND</b> ka button aa jayega.</p></div>
+
+<div class="step"><span class="n">5</span><span class="t">Is page par wapas aao</span>
+<p>10 minute mein sabse upar ki patti hari ho jayegi: <b>"Chalu hai"</b>. Uske baad kuch nahi karna.</p></div>
+
+<details class="alt" id="khelp"><summary>Atak gaye? Ye dekho</summary>
+<p><b>"Token jaancho" par laal line:</b> usi line mein likha hai kya karna hai. Aksar step 2 mein repo chunna reh jata hai.</p>
+<p><b>Token wala page khaali khula:</b> Token name <code>kairos-timer</code>; Expiration <b>No expiration</b>; Repository access <b>Only select repositories</b> → <b>spi-pattern-engine</b>; Permissions → <b>Actions</b> → <b>Read and write</b>.</p>
+<p><b>Job ban gayi, par 10 minute baad bhi patti hari nahi (ya timer baad mein ruk gaya):</b> cron-job.org par <b>Cronjobs</b> → Kairos → <b>History</b> dekho.</p>
+<p>• <b>Successful</b> / <b>204</b>: sab theek hai, thoda aur ruko.<br>
+• Job <b>Inactive</b> hai: job kholo aur <b>Enable job</b> chalu karke <b>SAVE</b> karo. (Kai baar lagataar fail hone par wo site job ko khud band kar deti hai.)<br>
+• <b>401</b>, <b>403</b> ya <b>404</b>: token mein gadbad hai (galat paste hua, ijazat kam hai, ya token hata diya gaya). Purani job delete karo; step 2 se naya token banao, phir step 3 aur 4.<br>
+• <b>422</b> ya kuch aur: us line ka screenshot bhej do.</p>
+<p><b>Import kaam na kare to haath se bharo:</b></p>
+<p>• <b>Title</b>: Kairos<br>
+• <b>URL</b>: neeche wale button se copy karo<br>
+• <b>Execution schedule</b>: Every 5 minutes<br>
+• <b>ADVANCED</b> tab → <b>Request method</b>: POST<br>
+• <b>Headers</b> → Key <code>Authorization</code>, Value: neeche wale button se<br>
+• <b>Headers</b> → Key <code>Content-Type</code>, Value <code>application/json</code><br>
+• <b>Request body</b>: neeche wale button se</p>
+<a class="btn" href="#" id="kcurl">URL copy karo</a>
+<a class="btn" href="#" id="kchdr">Authorization ki Value copy karo</a>
+<a class="btn" href="#" id="kcbody">Request body copy karo</a>
+</details>
+
+<details class="alt"><summary>Band karna ho, ya token ke baare mein</summary>
+<p>• <b>Band karna:</b> cron-job.org par job kholo, <b>Enable job</b> band karke <b>SAVE</b> karo (ya job delete kar do).</p>
+<p>• <b>Token hatana:</b> GitHub → Settings → Developer settings → Fine-grained tokens → <code>kairos-timer</code> → Delete. Uske baad timer ruk jayega.</p>
+<p>• <b>Miyaad:</b> link token ko bina miyaad ka banata hai, taaki timer apne aap na ruke. Miyaad rakhoge to us din timer ruk jayega; ye page aur portal laal patti dikha denge, phir step 2 se 4 dobara karne honge.</p>
+</details>
+</details>
 
 <div class="step"><span class="n">i</span><span class="t">Ye kya karta hai</span>
 <p>Chhe market ke result dono result chart se <b>apne aap</b> tool mein aate hain:</p>
@@ -89,7 +167,7 @@ jobs:
 • haath se bhara result dono chart se alag ho to use theek kar deti hai</p></div>
 
 <details style="margin-top:26px"><summary style="cursor:pointer;color:#8b949e;font-size:15px">📲 Telegram par number (purana, alag cheez, zaroori nahi) – dekhne ke liye dabao</summary>
-<div class="sub" style="margin-top:10px">Result apne aap aane ke liye sirf upar wale step chahiye. Ye neeche wale step alag hain: inke baad Ghaziabad, Gali, Desawar ke 8 jodi apne aap aapke Telegram par aayenge. ~5 minute.</div>
+<div class="sub" style="margin-top:10px">Result apne aap aane ke liye sirf upar wale do hisse chahiye. Ye neeche wale step alag hain: inke baad Ghaziabad, Gali, Desawar ke 8 jodi apne aap aapke Telegram par aayenge. ~5 minute.</div>
 
 <div class="step"><span class="n">1</span><span class="t">Auto-timer chalu karo (GitHub)</span>
 <p>Button dabao. GitHub par file pehle se bhari hui khulegi. Bas hara <b>"Commit changes…"</b> dabao, phir dobara <b>"Commit changes"</b>.</p>
@@ -124,28 +202,37 @@ var KA_REPO='arunk8447ak/spi-pattern-engine', KA_WF='kairos_results.yml', KA_RAW
 function kaT(d){ var h=d.getHours(), m=d.getMinutes(); return ((h+11)%12+1)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM'); }
 function kaDay(d){ return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; }
 function kaMin(ms){ return Math.max(0, Math.round(ms/60000)); }
-/* -> Promise of {state:'on'|'late'|'stopped'|'failed'|'new'|'norun'|'missing'|'exists'|'unknown', at:Date|null, min:number|null, check:object|null}
-   'new' = timer file created less than 45 minutes ago, no run yet;  'norun' = created longer ago and GitHub has still not run it once (at/min = since creation) */
+/* -> Promise of {state, at:Date|null, min:number|null, recent:number, ext:{n,at,min,any}, check:object|null}
+   state  'on'      = at least TWO runs started in the last 30 minutes: the script is being started regularly
+          'once'    = one run in the last 30 minutes (GitHub's own timer does that once in a few hours: not something to rely on)
+          'late'    = last run 30-120 minutes ago;   'stopped' = longer ago;   'failed' = the last run failed
+          'new'     = timer file created less than 45 minutes ago, no run yet;   'norun' = created longer ago, still no run (at/min = since creation)
+          'missing' = no timer file;   'exists' / 'unknown' = the API could not be asked (only the file itself was looked for)
+   recent = runs started in the last 30 minutes
+   ext    = runs started from outside (event 'workflow_dispatch': the outside timer of Hissa 2): n = in the last 20 minutes, at/min = the newest one, any = one among the last 8 runs */
 function kaStatus(){
   var chk=fetch(KA_RAW+'results_check.json?t='+Date.now()).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
-  var api=fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF+'/runs?per_page=1',{headers:{'Accept':'application/vnd.github+json'}})
+  var api=fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF+'/runs?per_page=8',{headers:{'Accept':'application/vnd.github+json'}})
     .then(function(r){ if(r.status===404) return {state:'missing'}; if(!r.ok) throw new Error('HTTP '+r.status); return r.json().then(function(j){
-        var x=(j.workflow_runs||[])[0];
+        var runs=j.workflow_runs||[], x=runs[0];
         if(!x) return fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF,{headers:{'Accept':'application/vnd.github+json'}}).then(function(r2){ return r2.ok?r2.json():null; }).catch(function(){ return null; })
           .then(function(w){ var c=(w&&w.created_at)?new Date(w.created_at):null, m=c?kaMin(Date.now()-c.getTime()):null; return {state:((m!==null&&m>45)?'norun':'new'), at:c, min:m}; });
-        var at=new Date(x.run_started_at||x.created_at), min=kaMin(Date.now()-at.getTime());
-        if(x.status==='completed' && ['failure','timed_out','startup_failure','action_required'].indexOf(x.conclusion)>=0) return {state:'failed', at:at, min:min};
-        return {state:(min<=30?'on':(min<=120?'late':'stopped')), at:at, min:min}; }); })
+        function st(z){ return new Date(z.run_started_at||z.created_at); }
+        var now=Date.now(), at=st(x), min=kaMin(now-at.getTime()), recent=0, en=0, eat=null;
+        runs.forEach(function(z){ var m=kaMin(now-st(z).getTime()); if(m<=30) recent++; if(z.event==='workflow_dispatch'){ if(!eat) eat=st(z); if(m<=20) en++; } });
+        var ext={n:en, at:eat, min:(eat?kaMin(now-eat.getTime()):null), any:!!eat};
+        if(x.status==='completed' && ['failure','timed_out','startup_failure','action_required'].indexOf(x.conclusion)>=0) return {state:'failed', at:at, min:min, recent:recent, ext:ext};
+        return {state:(min<=30?(recent>=2?'on':'once'):(min<=120?'late':'stopped')), at:at, min:min, recent:recent, ext:ext}; }); })
     .catch(function(){            /* API not reachable / this network's hourly limit used up: at least say whether the timer file exists */
       return fetch(KA_RAW+'.github/workflows/'+KA_WF+'?t='+Date.now()).then(function(r){ return {state:(r.status===200?'exists':(r.status===404?'missing':'unknown'))}; })
         .catch(function(){ return {state:'unknown'}; }); });
-  return Promise.all([api,chk]).then(function(a){ var s=a[0]; s.at=s.at||null; s.min=(s.min===undefined?null:s.min); s.check=a[1]; return s; });
+  return Promise.all([api,chk]).then(function(a){ var s=a[0]; s.at=s.at||null; s.min=(s.min===undefined?null:s.min); s.recent=s.recent||0; s.ext=s.ext||{n:0,at:null,min:null,any:false}; s.check=a[1]; return s; });
 }
 
 (function(){
-  var box=document.getElementById('kst'), n=0, busy=false;
+  var box=document.getElementById('kst'), xbox=document.getElementById('kxt'), part1=document.getElementById('kp1'), part2=document.getElementById('kp2'), n=0, busy=false, first=true;
   function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  function p2(v){ return (v===null||v===undefined)?'--':((v<10?'0':'')+v); }
+  function pad2(v){ return (v===null||v===undefined)?'--':((v<10?'0':'')+v); }
   function iso(d){ var m=String(d).match(/^(\d{4})-(\d\d)-(\d\d)$/); return m?(parseInt(m[3],10)+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(m[2],10)-1]):String(d); }
   function ago(min){ if(min<1) return 'abhi-abhi'; if(min<60) return min+' minute pehle'; var h=Math.floor(min/60), m=min%60; return h+' ghante'+(m?' '+m+' minute':'')+' pehle'; }
   function extra(c){
@@ -158,31 +245,98 @@ function kaStatus(){
       out+='<small>⚠️ Dhyan: '+(i.mk==='*'?'':esc(i.mk)+' '+esc(iso(i.d))+': ')+W+(is.length>1?' (+'+(is.length-1)+' aur)':'')+'.</small>'; }
     var e=(c.events||[]).slice(-1)[0];
     if(e){ var d=new Date(e.t), K={fill:'bhara',single:'bhara',fix:'theek kiya',change:'badla',change1:'badla'}[e.kind]||'';
-      out+='<small>Script ka aakhri kaam: '+esc(e.mk)+' '+esc(iso(e.d))+' = '+p2(e['new'])+((e.old===null||e.old===undefined)?'':' (pehle '+p2(e.old)+')')+' '+K+', '+kaDay(d)+' '+kaT(d)+'.</small>'; }
+      out+='<small>Script ka aakhri kaam: '+esc(e.mk)+' '+esc(iso(e.d))+' = '+pad2(e['new'])+((e.old===null||e.old===undefined)?'':' (pehle '+pad2(e.old)+')')+' '+K+', '+kaDay(d)+' '+kaT(d)+'.</small>'; }
     return out;
   }
+  var FIX='<small>Pakka ilaaj: neeche <b>Hissa 2</b> (bahar ka timer).</small>';
+  var SLOW='<small>GitHub ka apna timer ise kai ghante mein ek baar hi chalata hai. Agla result apne aap aayega, iska bharosa nahi.</small>';
+  var STOPX='<small>Bahar ka timer ruk gaya lagta hai. Neeche Hissa 2 mein <b>"Atak gaye?"</b> kholo.</small>';
   function show(s){
-    var when=s.at?(kaT(s.at)+' ('+ago(s.min)+')'):'', x=extra(s.check), cls, h;
-    if(s.state==='on'){ cls='ok'; h='<b>✅ Chalu hai.</b> Aakhri run: '+when+'.'+x; }
-    else if(s.state==='late'){ cls='warn'; h='<b>🟡 Chalu hai, par der se.</b> Aakhri run: '+when+'.<small>GitHub ka timer kabhi-kabhi der karta hai. Aadhe ghante mein dobara dekho.</small>'+x; }
-    else if(s.state==='stopped'){ cls='bad'; h='<b>🔴 Ruk gaya lagta hai.</b> Aakhri run: '+kaDay(s.at)+' '+when+'.<small>Step 3 wale link par dekho; wahan "Enable workflow" likha ho to dabao.</small>'+x; }
-    else if(s.state==='failed'){ cls='bad'; h='<b>🔴 Aakhri run fail hui</b> ('+when+').<small>Timer file mein gadbad ho sakti hai. Step 3 wale link par dekho.</small>'+x; }
-    else if(s.state==='new'){ cls='wait'; h='<b>⏳ Timer file ban gayi, par abhi chalu nahi.</b><small>GitHub ki pehli run ka intezaar hai (5–15 minute, kabhi-kabhi zyada). Jab run hogi tab ye patti hari hogi; tab tak result apne aap nahi aayenge.</small>'; }
-    else if(s.state==='norun'){ cls='warn'; h='<b>🟡 Timer file bani hai, par GitHub ne ab tak ek bhi run nahi chalayi</b> (file '+ago(s.min)+' bani).<small>GitHub naye timer ko shuru karne mein kabhi-kabhi ghanton laga deta hai. Tab tak result apne aap <b>nahi</b> aayenge; haath se bharo.</small><small>Abhi ek run khud shuru karni ho to step 3 wale link par "Run workflow" dabao.</small>'; }
+    var when=s.at?(kaT(s.at)+' ('+ago(s.min)+')'):'', x=extra(s.check), e=s.ext||{n:0,any:false}, cls, h;
+    if(s.state==='on'){ cls='ok'; h='<b>✅ Chalu hai.</b> Script har kuch minute mein chal rahi hai. Aakhri run: '+when+'.'+x; }
+    else if(s.state==='once'){
+      if(e.n>=1){ cls='wait'; h='<b>⏳ Bahar se ek run shuru hui</b>, '+when+'.<small>Bahar ka timer theek laga ho to 10 minute mein ye patti hari ho jayegi.</small>'+x; }
+      else { cls='warn'; h='<b>🟡 Script abhi ek baar chali, par lagataar nahi chal rahi.</b> Aakhri run: '+when+'.'+SLOW+FIX+x; } }
+    else if(s.state==='late'){ cls='warn'; h='<b>🟡 Script lagataar nahi chal rahi.</b> Aakhri run: '+when+'.'+(e.any?STOPX:SLOW+FIX)+x; }
+    else if(s.state==='stopped'){ cls='bad'; h='<b>🔴 Script nahi chal rahi.</b> Aakhri run: '+kaDay(s.at)+' '+when+'.<small>Tab tak result haath se bharo.</small>'+(e.any?STOPX:FIX)+x; }
+    else if(s.state==='failed'){ cls='bad'; h='<b>🔴 Aakhri run fail hui</b>, '+when+'.<small>Timer file mein gadbad ho sakti hai. Hissa 1 ke step 3 wale link par dekho.</small>'+x; }
+    else if(s.state==='new'){ cls='wait'; h='<b>⏳ Timer file ban gayi, par abhi chalu nahi.</b><small>GitHub ki pehli run ka intezaar hai; isme ghante bhi lag jate hain. Tab tak result apne aap nahi aayenge.</small>'+FIX; }
+    else if(s.state==='norun'){ cls='warn'; h='<b>🟡 Timer file bani hai, par GitHub ne ab tak ek bhi run nahi chalayi</b> (file '+ago(s.min)+' bani).<small>Tab tak result apne aap <b>nahi</b> aayenge; haath se bharo.</small>'+FIX; }
     else if(s.state==='exists'){ cls='wait'; h='<b>Timer file bani hui hai.</b><small>Chal rahi hai ya nahi, ye abhi nahi dekh paya (is network se GitHub ne mana kiya). Thodi der mein dobara kholo.</small>'+x; }
-    else if(s.state==='missing'){ cls='bad'; h='<b>❌ Abhi chalu nahi hai.</b><small>Neeche step 1 aur 2 karo. Phone se ho jata hai.</small>'; }
+    else if(s.state==='missing'){ cls='bad'; h='<b>❌ Abhi chalu nahi hai.</b><small>Neeche Hissa 1 se shuru karo. Phone se ho jata hai.</small>'; }
     else { cls='wait'; h='Status abhi nahi dekh paya (internet ya GitHub). Thodi der mein page dobara kholo.'; }
     box.className='kst '+cls; box.innerHTML=h; box.setAttribute('data-state', s.state);
   }
-  function check(){ if(busy||n>=25) return; busy=true; n++; kaStatus().then(show).catch(function(){ show({state:'unknown'}); }).then(function(){ busy=false; }); }
+  function showExt(s){
+    var e=s.ext||{n:0,any:false}, cls, h, tag;
+    if(s.state==='missing'){ cls='wait'; tag='wait'; h='Pehle <b>Hissa 1</b> karo (timer file).'; }
+    else if(s.state==='unknown'||s.state==='exists'){ cls='wait'; tag='unknown'; h='Bahar ka timer chal raha hai ya nahi, ye abhi nahi dekh paya. Thodi der mein page dobara kholo.'; }
+    else if(e.n>=2){ cls='ok'; tag='on'; h='<b>✅ Bahar ka timer chal raha hai.</b> Aakhri baar: '+kaT(e.at)+' ('+ago(e.min)+').'; }
+    else if(e.n===1){ cls='wait'; tag='one'; h='<b>⏳ Bahar se ek run shuru hui</b>, '+kaT(e.at)+' ('+ago(e.min)+').<small>10 minute mein do-teen ho jayein to pakka.</small>'; }
+    else if(e.any){ cls='bad'; tag='old'; h='<b>🔴 Bahar ka timer ruk gaya lagta hai.</b> Aakhri baar: '+kaDay(e.at)+' '+kaT(e.at)+'.<small>Neeche <b>"Atak gaye?"</b> kholo.</small>'; }
+    else { cls='wait'; tag='none'; h='<b>Abhi nahi laga.</b> Neeche ke 5 step karo. Lagbhag 10 minute, ek hi baar.'; }
+    xbox.className='kst '+cls; xbox.innerHTML=h; xbox.setAttribute('data-ext', tag);
+  }
+  function parts(s){
+    if(s.state==='unknown') return;
+    var has=(s.state!=='missing'), up=((s.ext||{}).n>=2);
+    document.getElementById('kp1s').textContent=has?'✓ ho chuka':'';
+    document.getElementById('kp2s').textContent=up?'✓ chalu':'';
+    if(first){ first=false; part1.open=!has; part2.open=has&&!up; }       /* only once: never fold a part while it is being read */
+  }
+  function check(){ if(busy||n>=25) return; busy=true; n++;
+    kaStatus().then(function(s){ show(s); showExt(s); parts(s); }).catch(function(){ var s={state:'unknown'}; show(s); showExt(s); }).then(function(){ busy=false; }); }
   check();
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) check(); });
   setInterval(function(){ if(!document.hidden) check(); }, 60000);
+
+  /* ---- copy buttons */
+  function copyText(text, ok, fail){
+    function old(){ try{ var ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0';
+        document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length); var done=document.execCommand('copy'); document.body.removeChild(ta); if(done) ok(); else fail(); }catch(e){ fail(); } }
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, old); else old();
+  }
+  function bindCopy(id, get, doneTxt){ var b=document.getElementById(id);
+    b.addEventListener('click', function(ev){ ev.preventDefault(); var t=get(); if(t===null) return;
+      copyText(t, function(){ b.textContent=doneTxt; b.setAttribute('data-copied','1'); }, function(){ b.textContent='Copy nahi ho paya. Ye page Chrome mein kholo.'; b.setAttribute('data-copied','0'); }); }); }
   var cb=document.getElementById('kcopy'), ta=document.getElementById('kyml');
   cb.addEventListener('click', function(ev){ ev.preventDefault();
     function done(){ cb.textContent='Copy ho gaya ✓  (ab neeche wala button)'; cb.setAttribute('data-copied','1'); }
     function old(){ try{ ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); if(document.execCommand('copy')) done(); else cb.textContent='Neeche wale text ko dabaye rakh kar "Select all" → "Copy" karo'; }catch(e){ cb.textContent='Neeche wale text ko dabaye rakh kar "Select all" → "Copy" karo'; } }
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, old); else old(); });
+
+  /* ---- Hissa 2: the token.  It lives only in the input box (never stored).  It is sent to api.github.com when "Token jaancho" is tapped, nowhere else. */
+  var tin=document.getElementById('ktok'), tres=document.getElementById('ktr'), tbtn=document.getElementById('ktest'), tokOK=null;
+  var API_WF='https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF, DISP=API_WF+'/dispatches', BODY='{"ref":"main","inputs":{"mode":"normal"}}';
+  function tokVal(){ return String(tin.value||'').replace(/\s+/g,''); }
+  function tokBad(t){
+    if(!t) return 'Pehle upar wale khaane mein token paste karo (step 2 mein copy kiya hua).';
+    if(/^gh[opsu]_/.test(t)) return 'Ye doosri tarah ka token hai. Step 2 wale button se banaya hua token chahiye; wo <code>github_pat_</code> se shuru hota hai.';
+    if(!/^github_pat_[A-Za-z0-9_]{40,250}$/.test(t)) return 'Ye token poora nahi lagta. Wo <code>github_pat_</code> se shuru hota hai aur lagbhag 90 akshar ka hota hai. Step 2 wale page se dobara copy karo.';
+    return '';
+  }
+  function say(cls, h){ tres.className='ktr'+(cls?' '+cls:''); tres.innerHTML=h; tres.setAttribute('data-res', cls||''); }
+  tin.addEventListener('input', function(){ tokOK=null; var t=tokVal(), bad=tokBad(t); if(!t) say('', ''); else if(bad) say('bad', bad); else say('info', 'Token mil gaya ('+t.length+' akshar). Ab <b>Token jaancho</b> dabao.'); });
+  /* The check: "enable this workflow" needs exactly the permission the outside timer needs (Actions: write on this repo).  The workflow is already enabled,
+     so the call changes nothing and starts no run; GitHub answers 204 when the token may do it. */
+  tbtn.addEventListener('click', function(ev){ ev.preventDefault(); var t=tokVal(), bad=tokBad(t); if(bad){ say('bad', bad); return; } if(tbtn.getAttribute('data-busy')) return;
+    tbtn.setAttribute('data-busy','1'); say('info','GitHub se pooch raha hoon…');
+    fetch(API_WF+'/enable',{method:'PUT',headers:{'Authorization':'Bearer '+t,'Accept':'application/vnd.github+json'}})
+      .then(function(r){ if(r.status===204) return {st:204,msg:''}; return r.json().catch(function(){ return {}; }).then(function(j){ return {st:r.status,msg:String((j&&j.message)||'')}; }); })
+      .then(function(o){ if(tokVal()!==t) return;
+        if(o.st===204){ tokOK=true; say('ok','<b>✅ Token theek hai.</b> Ab neeche <b>Command copy karo</b>.'); }
+        else if(o.st===401){ tokOK=false; say('bad','<b>❌ GitHub ne ye token nahi maana.</b> Token poora copy nahi hua lagta. Step 2 wale page se dobara copy karke yahan paste karo.'); }
+        else if(o.st===403||o.st===404){ tokOK=false; say('bad','<b>❌ Is token ko script chalane ki ijazat nahi hai.</b> Step 2 se naya token banao: <b>Only select repositories</b> mein <b>spi-pattern-engine</b> chuno, aur <b>Permissions</b> mein <b>Actions: Read and write</b> ho.'); }
+        else { tokOK=null; say('warn','GitHub ka jawab: HTTP '+o.st+(o.msg?' ('+esc(o.msg.slice(0,120))+')':'')+'. Thodi der mein dobara dabao.'); } })
+      .catch(function(){ if(tokVal()===t){ tokOK=null; say('warn','GitHub tak nahi pahunch paya (internet?). Dobara dabao.'); } })
+      .then(function(){ tbtn.removeAttribute('data-busy'); });
+  });
+  function needTok(){ var t=tokVal(), bad=tokBad(t); if(bad){ say('bad', bad); return null; } if(tokOK===false){ say('bad','Pehle token theek karo: <b>Token jaancho</b> par hari line aani chahiye.'); return null; } return t; }
+  /* ONE line for cron-job.org's "Import from cURL": it fills in the schedule (every 5 minutes), the URL, POST, the three headers and the body */
+  bindCopy('kccmd', function(){ var t=needTok(); return t===null?null:("*/5 * * * * curl -X POST '"+DISP+"' -H 'Authorization: Bearer "+t+"' -H 'Accept: application/vnd.github+json' -H 'Content-Type: application/json' -d '"+BODY+"'"); }, 'Command copy ho gaya ✓  (ab step 4)');
+  bindCopy('kchdr', function(){ var t=needTok(); return t===null?null:('Bearer '+t); }, 'Authorization ki Value copy ho gayi ✓');
+  bindCopy('kcurl', function(){ return DISP; }, 'URL copy ho gaya ✓');
+  bindCopy('kcbody', function(){ return BODY; }, 'Request body copy ho gayi ✓');
 })();
 </script>
 </body></html>

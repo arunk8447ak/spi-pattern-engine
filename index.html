@@ -155,7 +155,7 @@
     <div class="subtitle">Precision Signal &amp; Ledger Suite</div>
   </header>
 
-  <a href="setup.html?v=dec18auto" class="ka-strip" id="ka-strip"></a>
+  <a href="setup.html?v=dec19timer" class="ka-strip" id="ka-strip"></a>
 
   <div class="section-label">🎯 Management & Accounts</div>
   <div class="hub-grid">
@@ -181,7 +181,7 @@
       <span class="badge badge-hot">LIVE</span>
     </a>
 
-    <a href="setup.html?v=dec18auto" class="app-card">
+    <a href="setup.html?v=dec19timer" class="app-card">
       <div class="card-left">
         <div class="app-icon" style="background: rgba(34, 158, 217, 0.2);">⚙️</div>
         <div class="app-info">
@@ -286,22 +286,31 @@ var KA_REPO='arunk8447ak/spi-pattern-engine', KA_WF='kairos_results.yml', KA_RAW
 function kaT(d){ var h=d.getHours(), m=d.getMinutes(); return ((h+11)%12+1)+':'+(m<10?'0':'')+m+' '+(h<12?'AM':'PM'); }
 function kaDay(d){ return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; }
 function kaMin(ms){ return Math.max(0, Math.round(ms/60000)); }
-/* -> Promise of {state:'on'|'late'|'stopped'|'failed'|'new'|'norun'|'missing'|'exists'|'unknown', at:Date|null, min:number|null, check:object|null}
-   'new' = timer file created less than 45 minutes ago, no run yet;  'norun' = created longer ago and GitHub has still not run it once (at/min = since creation) */
+/* -> Promise of {state, at:Date|null, min:number|null, recent:number, ext:{n,at,min,any}, check:object|null}
+   state  'on'      = at least TWO runs started in the last 30 minutes: the script is being started regularly
+          'once'    = one run in the last 30 minutes (GitHub's own timer does that once in a few hours: not something to rely on)
+          'late'    = last run 30-120 minutes ago;   'stopped' = longer ago;   'failed' = the last run failed
+          'new'     = timer file created less than 45 minutes ago, no run yet;   'norun' = created longer ago, still no run (at/min = since creation)
+          'missing' = no timer file;   'exists' / 'unknown' = the API could not be asked (only the file itself was looked for)
+   recent = runs started in the last 30 minutes
+   ext    = runs started from outside (event 'workflow_dispatch': the outside timer of Hissa 2): n = in the last 20 minutes, at/min = the newest one, any = one among the last 8 runs */
 function kaStatus(){
   var chk=fetch(KA_RAW+'results_check.json?t='+Date.now()).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
-  var api=fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF+'/runs?per_page=1',{headers:{'Accept':'application/vnd.github+json'}})
+  var api=fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF+'/runs?per_page=8',{headers:{'Accept':'application/vnd.github+json'}})
     .then(function(r){ if(r.status===404) return {state:'missing'}; if(!r.ok) throw new Error('HTTP '+r.status); return r.json().then(function(j){
-        var x=(j.workflow_runs||[])[0];
+        var runs=j.workflow_runs||[], x=runs[0];
         if(!x) return fetch('https://api.github.com/repos/'+KA_REPO+'/actions/workflows/'+KA_WF,{headers:{'Accept':'application/vnd.github+json'}}).then(function(r2){ return r2.ok?r2.json():null; }).catch(function(){ return null; })
           .then(function(w){ var c=(w&&w.created_at)?new Date(w.created_at):null, m=c?kaMin(Date.now()-c.getTime()):null; return {state:((m!==null&&m>45)?'norun':'new'), at:c, min:m}; });
-        var at=new Date(x.run_started_at||x.created_at), min=kaMin(Date.now()-at.getTime());
-        if(x.status==='completed' && ['failure','timed_out','startup_failure','action_required'].indexOf(x.conclusion)>=0) return {state:'failed', at:at, min:min};
-        return {state:(min<=30?'on':(min<=120?'late':'stopped')), at:at, min:min}; }); })
+        function st(z){ return new Date(z.run_started_at||z.created_at); }
+        var now=Date.now(), at=st(x), min=kaMin(now-at.getTime()), recent=0, en=0, eat=null;
+        runs.forEach(function(z){ var m=kaMin(now-st(z).getTime()); if(m<=30) recent++; if(z.event==='workflow_dispatch'){ if(!eat) eat=st(z); if(m<=20) en++; } });
+        var ext={n:en, at:eat, min:(eat?kaMin(now-eat.getTime()):null), any:!!eat};
+        if(x.status==='completed' && ['failure','timed_out','startup_failure','action_required'].indexOf(x.conclusion)>=0) return {state:'failed', at:at, min:min, recent:recent, ext:ext};
+        return {state:(min<=30?(recent>=2?'on':'once'):(min<=120?'late':'stopped')), at:at, min:min, recent:recent, ext:ext}; }); })
     .catch(function(){            /* API not reachable / this network's hourly limit used up: at least say whether the timer file exists */
       return fetch(KA_RAW+'.github/workflows/'+KA_WF+'?t='+Date.now()).then(function(r){ return {state:(r.status===200?'exists':(r.status===404?'missing':'unknown'))}; })
         .catch(function(){ return {state:'unknown'}; }); });
-  return Promise.all([api,chk]).then(function(a){ var s=a[0]; s.at=s.at||null; s.min=(s.min===undefined?null:s.min); s.check=a[1]; return s; });
+  return Promise.all([api,chk]).then(function(a){ var s=a[0]; s.at=s.at||null; s.min=(s.min===undefined?null:s.min); s.recent=s.recent||0; s.ext=s.ext||{n:0,at:null,min:null,any:false}; s.check=a[1]; return s; });
 }
 
 (function(){
@@ -311,12 +320,14 @@ function kaStatus(){
   kaStatus().then(function(s){
     var when=s.at?kaT(s.at):'', blind=!!(s.check&&s.check.src&&s.check.src.a===false&&s.check.src.b===false);
     strip.setAttribute('data-state', s.state);
-    if(s.state==='missing') put('pend','⚙️ Result Auto: setup pending. Tap here (1 minute, on your phone) ›','badge-warn','SETUP','One-time setup pending • 1 minute on your phone');
-    else if(s.state==='new') put('pend','⏳ Result Auto: timer created, waiting for GitHub to run it the first time ›','badge-warn','WAIT','Timer created • waiting for the first run');
+    if(s.state==='missing') put('pend','⚙️ Result Auto: setup pending. Tap here (on your phone) ›','badge-warn','SETUP','One-time setup pending • on your phone');
+    else if(s.state==='new') put('pend','⏳ Result Auto: timer created, waiting for GitHub to run it the first time. Results are NOT automatic yet. Tap ›','badge-warn','WAIT','Timer created • waiting for the first run');
     else if(s.state==='norun') put('pend','⏳ Result Auto: timer created '+(s.min>=120?Math.floor(s.min/60)+' hours':s.min+' min')+' ago, but GitHub has not run it yet. Results are NOT automatic. Tap ›','badge-warn','WAIT','Not running yet • GitHub has not started the timer');
-    else if(s.state==='on'||s.state==='late'){ if(blind) put('pend','⚠️ Result Auto is running but cannot open the result charts. Tap ›','badge-warn','CHECK','Running, but the result charts are not opening');
+    else if(s.state==='on'){ if(blind) put('pend','⚠️ Result Auto is running but cannot open the result charts. Tap ›','badge-warn','CHECK','Running, but the result charts are not opening');
       else put('ok','● Result Auto ON • last run '+when+' ›','badge-hot','ON','Results fill in by themselves • last run '+when); }
-    else if(s.state==='stopped') put('bad','🔴 Result Auto looks stopped (last run '+kaDay(s.at)+' '+when+'). Tap to check ›','badge-bad','CHECK','Looks stopped • last run '+kaDay(s.at)+' '+when);
+    else if(s.state==='once') put('pend','⚠️ Result Auto ran at '+when+', but it is not running regularly. Results may NOT fill in by themselves. Tap to fix ›','badge-warn','CHECK','Not running regularly • last run '+when);
+    else if(s.state==='late') put('pend','⚠️ Result Auto is not running regularly (last run '+when+'). Results may NOT fill in by themselves. Tap to fix ›','badge-warn','CHECK','Not running regularly • last run '+when);
+    else if(s.state==='stopped') put('bad','🔴 Result Auto is not running (last run '+kaDay(s.at)+' '+when+'). Type results by hand. Tap to fix ›','badge-bad','CHECK','Not running • last run '+kaDay(s.at)+' '+when);
     else if(s.state==='failed') put('bad','🔴 Result Auto: the last run failed. Tap to check ›','badge-bad','CHECK','The last run failed');
     else if(s.state==='exists') put('', '', 'badge-std','AUTO','Results fill in by themselves from the charts');
     else put('', '', '', '', '');
