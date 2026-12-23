@@ -1,0 +1,21 @@
+# Kairos: bahar ki ghadi (cron-job.org) har 5 minute is file ko jagati hai. Ye file bas result wali script (kairos_results.yml) ko turant chala deti hai.
+# Is file mein koi "action" nahi, sirf ek seedha command. Ise dobara chhoone ki zaroorat nahi.
+name: Kairos results (5-minute ghadi)
+
+on:
+  repository_dispatch:
+    types: [kairos-results]
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Result script chalao
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl --retry 2 --retry-delay 3 -fsS -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/kairos_results.yml/dispatches" -d '{"ref":"main","inputs":{"mode":"normal"}}' && echo "result script ko chalne ko keh diya" || echo "::warning::result script ko chala nahi paya (upar curl ka jawab dekho)"
