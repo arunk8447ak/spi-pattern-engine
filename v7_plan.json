@@ -1,9 +1,9 @@
 {
-  "version": "7.7",
-  "updated": "2026-12-12",
+  "version": "7.8",
+  "updated": "2026-12-25",
   "payout": 90,
   "commission_pct": 5,
-  "note": "V7.7 plan (12 Dec 2026). V7.6 ke sab niyam wahi, aur 13 Dec 2026 se teen TRIAL niyam: (1) Desawar ki list se gol number (10, 20 ... 00) hatao; (2) Shree Ganesh ki list se wo number hatao jisme aaj ke Desawar ka koi ank ho; (3) Shree Ganesh Sunday ko skip. Teeno ka maqsad stake kam karna hai, profit badhana nahi. 1 Jan 2027 ke retrain par dobara jaanch.",
+  "note": "V7.8 plan (25 Dec 2026). V7.7 ke sab niyam wahi, aur: (1) 26 Dec 2026 se teen TRIAL niyam (Desawar par 27 Dec ki subah se): 'pichhli baar ke baad wala number' hatao, 'pichhle mahine 2+ baar aaya number' hatao (Desawar, Shree Ganesh), haruf tabhi jab ank aaj ki list mein ho (Desawar, Shree Ganesh); (2) 25 Dec se Desawar ka mahine wala guna aur Gali ka Friday 1.5x hataya; (3) 1 Jan 2027 se chhutti ke baad ka pehla draw skip (Gali 1 tarikh, Desawar 2 tarikh); (4) scoreboard (Gali + Desawar, ek stake par). Teeno trial niyam stake kam karne ke liye hain. 1 Jan 2027 ke retrain par dobara jaanch.",
   "markets": {
     "Gali": {
       "play": true,
@@ -12,7 +12,8 @@
       ],
       "stake": 125,
       "haruf": null,
-      "count": 8
+      "count": 8,
+      "note": "25 Dec 2026 (V7.8) se: Friday 1.5x hata diya (2023-26: Friday 6.6% banaam sab din 7.7%); Sunday 1.5x, Tue / Wed 0.5x, thanda / garam din wahi. Trial: kal ke number ke baad pichhli 5 baar aaye number hatte hain. Mahine ki 1 tarikh (chhutti ke baad ka pehla draw) skip, 1 Jan 2027 se."
     },
     "Desawar": {
       "play": true,
@@ -23,7 +24,7 @@
         "stake": 150
       },
       "count": 10,
-      "note": "10 Dec 2026 (V7.6) se: tarikh + kal ka palti + cold(21d) lagu (~8 jodi; 2015-26 ROI0 +28% / ROI5 +35%). Thanda/garam din aur Jul/Nov/Jan, Apr/Oct niyam pehle jaise. 13 Dec 2026 (V7.7 trial) se gol number (10, 20 ... 00) bhi hatte hain (2015-26 mein list ke 3,280 gol number mein 28 aaye = 0.85%; stake ~10% kam). 12 Dec ki sakht jaanch: thanda niyam stake ghatata hai, profit nahi badhata."
+      "note": "Desawar (V7.8): top 10 mein se tarikh wala number / uska palti / kal ke number ka palti / thanda (21 din) / gol number hat-te hain (lagbhag 7-8 jodi). 25 Dec 2026 se mahine wala guna (Jan / Jul / Nov 1.5x, Apr / Oct 0.5x) hata diya (24 Dec ki jaanch: January 13.4% banaam ausat 12.9%); thanda / garam din wahi. 27 Dec ki subah se trial: kal ke number ke baad pichhli 5 baar aaye number aur pichhle mahine 2+ baar aaye number bhi hat-te hain; andar haruf tabhi jab ank list mein ho. 2 tarikh ki subah (chhutti ke baad ka pehla draw) skip, 1 Jan 2027 se."
     },
     "Ghaziabad": {
       "play": false,
@@ -39,7 +40,7 @@
       "haruf": null,
       "count": 8,
       "from": "2026-12-10",
-      "note": "Faridabad (10 Dec 2026 se ON): tarikh + aaj ka Desawar bahar ank + cold(7d) (~4.6 jodi). 2015-26 ROI0 +19.8% / ROI5 +26.1% (2023-26 +15.0% ROI0); chhote barabar stake par test. 12 Dec ki sakht jaanch: thanda niyam stake ghatata hai, profit nahi badhata."
+      "note": "Faridabad (10 Dec 2026 se ON): tarikh + aaj ka Desawar bahar ank + cold(7d) (~4.6 jodi). 2015-26 ROI0 +19.8% / ROI5 +26.1% (2023-26 +15.0% ROI0); chhote barabar stake par test. 12 Dec ki sakht jaanch: thanda niyam stake ghatata hai, profit nahi badhata. 26 Dec 2026 (V7.8 trial) se: kal ke number ke baad pichhli 5 baar aaye number bhi hatte hain."
     },
     "Shree Ganesh": {
       "play": true,
@@ -51,7 +52,7 @@
       },
       "count": 8,
       "from": "2026-11-28",
-      "note": "10 Dec 2026 (V7.6) se: score<=0 bharti drop + cold(21d) (~5.3 jodi; 2020-26 ROI0 +24.4% / ROI5 +30.9%). Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi. 13 Dec 2026 (V7.7 trial) se: aaj ke Desawar ka koi ank wale number hatte hain (2020-26: 4,002 mein 42 aaye = 1.05%; stake ~31% kam) aur Sunday skip (2020-26: 1,826 mein 15 aaye = 0.82%)."
+      "note": "10 Dec 2026 (V7.6) se: score<=0 bharti drop + cold(21d) (~5.3 jodi; 2020-26 ROI0 +24.4% / ROI5 +30.9%). Stake chhota aur roz barabar rakho; yahan 1.5x / 0.5x wala koi niyam nahi. 13 Dec 2026 (V7.7 trial) se: aaj ke Desawar ka koi ank wale number hatte hain (2020-26: 4,002 mein 42 aaye = 1.05%; stake ~31% kam) aur Sunday skip (2020-26: 1,826 mein 15 aaye = 0.82%). 26 Dec 2026 (V7.8 trial) se: kal ke number ke baad pichhli 5 baar aaye number aur pichhle mahine 2+ baar aaye number bhi hatte hain; andar haruf tabhi jab ank list mein ho (list mein ho to 13.6%, na ho to 11.2%)."
     }
   },
   "backup_ladder": [
@@ -154,7 +155,21 @@
       "rebound_after_days": 2,
       "rebound_mult": 1.5,
       "double_payout_skip_desawar": true
-    }
+    },
+    "revisions": [
+      {
+        "from": "2026-12-25",
+        "note": "V7.8 (25 Dec 2026 se): Desawar ka mahine wala guna hataya (24 Dec ki jaanch: Jan 13.4% banaam ausat 12.9%; 2026 mein x1.5 wale mahine 12.4% banaam baaki 12.2%) aur Gali ka Friday 1.5x hataya (2023-26: 6.6% banaam sab din 7.7%). Sunday 1.5x, Tue / Wed 0.5x aur thanda / garam din wahi.",
+        "weekday_mult": {
+          "Gali": {
+            "Sun": 1.5,
+            "Tue": 0.5,
+            "Wed": 0.5
+          }
+        },
+        "month_mult": {}
+      }
+    ]
   },
   "date_rule": {
     "note": "Operator aaj ki tarikh wala number (jaise 22 tarikh ko 22) aur uska palti kam kholta hai: sab 6 market mein 0.50% / 0.66% (tukka 1%), 2013-2026. Plan ke numbers mein aisa number ho to hata do; uski jagah naya number nahi. Desawar ke liye tarikh = jis subah result aata hai. 'from' se pehle ke dino par lagu nahi (purana hisaab waisa hi rahe).",
@@ -230,6 +245,16 @@
         "type": "andar",
         "pick": "prev2"
       }
+    },
+    "tie": {
+      "note": "TRIAL (26 Dec 2026 se; Desawar 27 Dec ki subah se): haruf tabhi jab uska ank aaj ki plan list ke kisi number ka wahi ank ho (andar = pehla ank); warna us din haruf nahi. Sakht list par: Desawar mein ank list mein ho to 12.9% (414 / 3,219), na ho to 11.7% (74 / 634; 2019-26 mein 10.2%); Shree Ganesh 13.6% (190 / 1,393) banaam 11.2% (88 / 786). Barabari 11.1%.",
+      "from": "2026-12-26",
+      "markets": {
+        "Desawar": {
+          "from": "2026-12-27"
+        },
+        "Shree Ganesh": {}
+      }
     }
   },
   "ds_digit_rule": {
@@ -263,7 +288,7 @@
     ]
   },
   "skip_rule": {
-    "note": "TRIAL (13 Dec 2026 se): Shree Ganesh Sunday ko skip. 2020-26 mein Sunday ko list ke 1,826 number mein 15 aaye = 0.82% (7 mein 7 saal list ke ausat se neeche). Saboot halka.",
+    "note": "TRIAL (13 Dec 2026 se): Shree Ganesh Sunday ko skip. 2020-26 mein Sunday ko list ke 1,826 number mein 15 aaye = 0.82% (7 mein 7 saal list ke ausat se neeche). Saboot halka. V7.8 (1 Jan 2027 se): chhutti ke baad ka pehla draw skip - Gali mahine ki 1 tarikh, Desawar 2 tarikh ki subah. Ye 31 Oct 2026 ka faisla hai; purane record mein in dino list barabari par rahi (Gali 1 tarikh: 706 number mein 8 = 1.13%).",
     "from": "2026-12-13",
     "markets": {
       "Shree Ganesh": {
@@ -271,7 +296,60 @@
           "Sun"
         ],
         "why": "Sunday skip (trial): 7 saal mein Sunday ko list ke 1,826 number mein sirf 15 aaye"
+      },
+      "Gali": {
+        "month_days": [
+          1
+        ],
+        "from": "2027-01-01",
+        "why": "Chhutti ke baad ka pehla draw (mahine ki 1 tarikh): skip",
+        "note": "chhutti ke baad ka pehla draw; purane record mein is din list barabari par rahi (na fayda, na nuksaan)"
+      },
+      "Desawar": {
+        "month_days": [
+          2
+        ],
+        "from": "2027-01-01",
+        "why": "Chhutti ke baad ka pehla draw (2 tarikh ki subah): skip",
+        "note": "chhutti ke baad ka pehla draw; purane record mein is din list barabari par rahi (na fayda, na nuksaan)"
       }
     }
+  },
+  "follow_rule": {
+    "note": "TRIAL (26 Dec 2026 se; Desawar 27 Dec ki subah se): list se wo number hata do jo is market mein kal wale number ke baad uski pichhli 5 baar mein aaye the. Sab result mein sabse pichhli baar wala number 0.36% aata hai (tukka 1%); sakht walk-forward list ke andar aise number 36 / 4,056 = 0.89% (baaki list lagbhag 1.5%, barabari 1.11%). Stake lagbhag 5% kam, munafa lagbhag wahi. Is niyam ke liye us market ke pichhle 62 din ke sab result zaroori hain. 'from' se pehle ke dino par lagu nahi.",
+    "from": "2026-12-26",
+    "k": 5,
+    "markets": {
+      "Gali": {},
+      "Desawar": {
+        "from": "2026-12-27"
+      },
+      "Faridabad": {},
+      "Shree Ganesh": {}
+    }
+  },
+  "repeat_rule": {
+    "note": "TRIAL (26 Dec 2026 se; Desawar 27 Dec ki subah se): list se wo number hata do jo pichhle calendar mahine mein isi market mein 2 ya zyada baar aaya. Sirf Desawar (sakht list mein 11 / 1,283 = 0.86%) aur Shree Ganesh (1 / 358). Gali mein ulta (1.79%) aur Faridabad mein barabari (1.22%), isliye wahan nahi.",
+    "from": "2026-12-26",
+    "min_count": 2,
+    "markets": {
+      "Desawar": {
+        "from": "2026-12-27"
+      },
+      "Shree Ganesh": {}
+    }
+  },
+  "scoreboard": {
+    "note": "Plan ki list ka hisaab ek hi stake par (1 unit = ek number ka stake; hit = 90 unit): Gali + Desawar, 1 Dec 2026 se (page pichhle 150 din dikhata hai). 'expect' = sakht record 2019-26 mein hit wale din ka hissa. 'stop_units': sabse oonche point se itne unit neeche aane par page ruk kar jaanch karne ko kehta hai (record ka sabse gehra gaddha 436 unit).",
+    "from": "2026-12-01",
+    "markets": [
+      "Gali",
+      "Desawar"
+    ],
+    "expect": {
+      "Gali": 0.081,
+      "Desawar": 0.111
+    },
+    "stop_units": 450
   }
 }
