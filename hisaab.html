@@ -1084,7 +1084,7 @@ function saarFilterBar(base, hasLed){
   return h+'</div>';
 }
 function vSaar(){
-  var H=(HK.pb&&HK.pb.length)?hkMergeSaar():rowsOf('Hisaab'), h='', E=entryModel()||[], L=ledgerModel()||[];
+  var H=(HK.pb&&HK.pb.length)?hkMergeSaar():rowsOf('Hisaab'), h='', E=mineModel()||[], L=ledgerModel()||[];
   if(HK.pb&&HK.pb.length) h+='<div class="note tip" style="color:#93c5fd">+'+HK.pb.length+' new phone bet(s) merged live (pending Sheet sync).</div>';
   var isLed = (MX.src==='led') && !!L.length;
   var base = isLed ? L : E;
@@ -1168,7 +1168,7 @@ var XDIM=[['din','Day'],['hafta','Week'],['mahina','Month'],['wd','Weekday (Sun\
 var XHEAD={din:'Day', hafta:'Week', mahina:'Month', wd:'Weekday', mkt:'Market', mod:'Model', khel:'Type', kw:'Khaiwala', sz:'Stake Tier'};
 var XSORT=[['new','Sort: Newest first'],['old','Sort: Oldest first'],['big','Sort: Largest stake'],['win','Sort: Highest profit'],['loss','Sort: Biggest loss']];
 var DTL={today:'Today', yest:'Yesterday', d7:'Last 7 days', d30:'Last 30 days'};
-function xSrc(k){ return k==='led' ? ledgerModel() : entryModel(); }
+function xSrc(k){ return k==='led' ? ledgerModel() : mineModel(); }
 function xDefault(){ return {yr:'all', mon:'all', dt:'all', from:'', to:'', wd:'all', mkt:'all', mod:'all', khel:'all', kw:'all', res:'all', who:'all', sz:'all', q:''}; }
 function xS(k){ if(!XD[k]) XD[k]={f:xDefault(), view:'list', sort:'new', open:false, lim:XLIM, back:null}; return XD[k]; }
 function bMon(b){ return b.t!==null ? monKey(b.t) : b.mon; }
@@ -1535,10 +1535,12 @@ function tClr(){ var n=tName(); TF[n]={q:'', open:tS(n).open, c:{}}; tDraw(); }
 // Pending bets count as money spent until the result comes (same rule as Summary).
 var DB = { mon:'__cur__', day:null }, DBR = { std:0.05, by:{} }, DBS = [];
 var DB_COL = ['#22d3ee','#60a5fa','#a78bfa','#94a3b8','#fbbf24','#fb7185'], DB_MODS = ['V7','V5','V3'], DB_MCOL = {V7:'#4f8cff', V5:'#a78bfa', V3:'#f5b942', Other:'#64748b'};
-function dbMine(){   // months before the first month of the Entry tab come from the Ledger tab (older record)
-  var E=(entryModel()||[]).filter(function(b){ return b.ml>0; }), first=dbMonths(E)[0], L=first?ledgerModel():null;
-  if(L){ L.forEach(function(b){ var m=bMon(b); if(/^\d{4}-\d{2}$/.test(m) && m<first && b.ml>0 && !b.phone){ var c=Object.assign({},b); c.led=1; c.i=-1-b.i; E.push(c); } }); }
-  return E.sort(function(a,b){ return ((a.t===null?1e9:a.t)-(b.t===null?1e9:b.t)) || (a.i-b.i); });
+function mineModel(){   // Entry tab + (for months before its first month) the older record from the Ledger tab
+  var E=entryModel(); if(!E) return E; var first=dbMonths(E.filter(function(b){ return b.ml>0; }))[0], L=first?ledgerModel():null;
+  if(L){ var O=[]; L.forEach(function(b){ var m=bMon(b); if(/^\d{4}-\d{2}$/.test(m) && m<first && b.ml>0 && !b.phone){ var c=Object.assign({},b); c.led=1; O.push(c); } }); if(O.length){ E=O.concat(E); E.forEach(function(b,k){ b.i=k; }); } }
+  return E; }
+function dbMine(){
+  return (mineModel()||[]).filter(function(b){ return b.ml>0; }).sort(function(a,b){ return ((a.t===null?1e9:a.t)-(b.t===null?1e9:b.t)) || ((a.led?0:1)-(b.led?0:1)) || (a.i-b.i); });
 }
 function dbLedMon(m){ var E=(entryModel()||[]).filter(function(b){ return b.ml>0; }), first=dbMonths(E)[0]; return !!(first && /^\d{4}-\d{2}$/.test(m) && m<first); }
 function dbMonths(D){ return uniq(D.map(bMon)).filter(function(m){ return /^\d{4}-\d{2}$/.test(m); }).sort(); }
@@ -1946,7 +1948,7 @@ function dbStep(dir){
   dbSet('mon', months[j]);
 }
 function dbGo(extra){
-  var months=dbMonths(dbMine()), cur=dbCur(months), tb=dbLedMon(cur)?'led':'bets', x=xS(tb), f=xDefault();
+  var months=dbMonths(dbMine()), cur=dbCur(months), tb='bets', x=xS(tb), f=xDefault();
   if(cur!=='all'){ f.mon=cur; f.yr=cur.slice(0,4); }
   if(HK.P) f.who='M';
   if(extra) Object.keys(extra).forEach(function(k){ f[k]=extra[k]; });
