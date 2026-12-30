@@ -1535,9 +1535,12 @@ function tClr(){ var n=tName(); TF[n]={q:'', open:tS(n).open, c:{}}; tDraw(); }
 // Pending bets count as money spent until the result comes (same rule as Summary).
 var DB = { mon:'__cur__', day:null }, DBR = { std:0.05, by:{} }, DBS = [];
 var DB_COL = ['#22d3ee','#60a5fa','#a78bfa','#94a3b8','#fbbf24','#fb7185'], DB_MODS = ['V7','V5','V3'], DB_MCOL = {V7:'#4f8cff', V5:'#a78bfa', V3:'#f5b942', Other:'#64748b'};
-function dbMine(){
-  return (entryModel()||[]).filter(function(b){ return b.ml>0; }).sort(function(a,b){ return ((a.t===null?1e9:a.t)-(b.t===null?1e9:b.t)) || (a.i-b.i); });
+function dbMine(){   // months before the first month of the Entry tab come from the Ledger tab (older record)
+  var E=(entryModel()||[]).filter(function(b){ return b.ml>0; }), first=dbMonths(E)[0], L=first?ledgerModel():null;
+  if(L){ L.forEach(function(b){ var m=bMon(b); if(/^\d{4}-\d{2}$/.test(m) && m<first && b.ml>0 && !b.phone){ var c=Object.assign({},b); c.led=1; c.i=-1-b.i; E.push(c); } }); }
+  return E.sort(function(a,b){ return ((a.t===null?1e9:a.t)-(b.t===null?1e9:b.t)) || (a.i-b.i); });
 }
+function dbLedMon(m){ var E=(entryModel()||[]).filter(function(b){ return b.ml>0; }), first=dbMonths(E)[0]; return !!(first && /^\d{4}-\d{2}$/.test(m) && m<first); }
 function dbMonths(D){ return uniq(D.map(bMon)).filter(function(m){ return /^\d{4}-\d{2}$/.test(m); }).sort(); }
 function dbCur(months){
   if(DB.mon==='all' || !months.length) return 'all';
@@ -1869,7 +1872,7 @@ function vDash(){
   // period
   h+='<div class="db-c db-s12" style="padding:12px 14px"><div class="db-per">'
     +'<button class="db-nav" id="db-prev" onclick="dbStep(-1)"'+((isAll?months.length:ci)>0?'':' disabled')+' aria-label="Previous month">\u2039</button>'
-    +'<div class="db-perl"><div class="db-pert" id="db-period">'+esc(pLab)+'</div><div class="db-x">'+(span?esc(span)+' \u00B7 ':'')+dbPl(act.length,'active day')+' \u00B7 '+dbPl(A.b,'bet')+((HK.pb&&HK.pb.length)?' \u00B7 <span style="color:#93c5fd">'+HK.pb.length+' from phone, not in Sheet yet</span>':'')+'</div></div>'
+    +'<div class="db-perl"><div class="db-pert" id="db-period">'+esc(pLab)+'</div><div class="db-x">'+(span?esc(span)+' \u00B7 ':'')+dbPl(act.length,'active day')+' \u00B7 '+dbPl(A.b,'bet')+((isAll?months.some(dbLedMon):dbLedMon(cur))?' \u00B7 <span id="db-ledsrc" style="color:#fbbf24">'+(isAll?'includes older months from All Ledger':'from All Ledger (older record)')+'</span>':'')+((HK.pb&&HK.pb.length)?' \u00B7 <span style="color:#93c5fd">'+HK.pb.length+' from phone, not in Sheet yet</span>':'')+'</div></div>'
     +'<button class="db-nav" id="db-next" onclick="dbStep(1)"'+((!isAll && ci<months.length-1)?'':' disabled')+' aria-label="Next month">\u203A</button>'
     +'<div class="db-seg" id="db-seg"><button class="'+(cur===thisM?'on':'')+'" onclick="dbSet(\'mon\',\''+thisM+'\')">This month</button>'
     +(lastM?'<button class="'+(cur===lastM?'on':'')+'" onclick="dbSet(\'mon\',\''+lastM+'\')">Last month</button>':'')
@@ -1943,13 +1946,13 @@ function dbStep(dir){
   dbSet('mon', months[j]);
 }
 function dbGo(extra){
-  var months=dbMonths(dbMine()), cur=dbCur(months), x=xS('bets'), f=xDefault();
+  var months=dbMonths(dbMine()), cur=dbCur(months), tb=dbLedMon(cur)?'led':'bets', x=xS(tb), f=xDefault();
   if(cur!=='all'){ f.mon=cur; f.yr=cur.slice(0,4); }
   if(HK.P) f.who='M';
   if(extra) Object.keys(extra).forEach(function(k){ f[k]=extra[k]; });
   if(f.from || f.to){ f.mon='all'; f.yr='all'; }
   x.f=f; x.view='list'; x.sort='new'; x.back=null; x.lim=XLIM;
-  go('bets'); try{ window.scrollTo(0,0); }catch(e){}
+  go(tb); try{ window.scrollTo(0,0); }catch(e){}
 }
 function dbMktName(sl){ var D=dbMine(); for(var i=D.length-1;i>=0;i--){ if(matSlot(D[i].mkt)===sl) return D[i].mkt; } return ''; }
 function dbRow(el){
