@@ -1,9 +1,9 @@
 {
- "version": "8.2",
+ "version": "8.3",
  "updated": "2026-12-31",
  "payout": 90,
  "commission_pct": 5,
- "note": "V8.2 plan (31 Dec 2026): V8.1 jaisa; naya: Shree Ganesh ke liye Model 2 ka 'haal ke number' wala record (sirf dekhne aur ginne ke liye) aur result bot ki chetavni wali patti. | V8.1 plan (January 2027). (1) V7 ka model 2013-2026 ke data par dobara train; naye niyam 1 Jan 2027 ke result se, purani tarikhon par purane hi. (2) Gali mein 1 Jan 2027 se Model 2 ka pehla number bhi (jab list mein na ho). (3) Gali ka Mangal / Budh 0.5x hataya. Baaki sab V8.0 jaisa. | V8.0 plan (27 Dec 2026). V7.9 ke sab niyam wahi; ek badlav: Desawar mein 28 Dec 2026 ki list se Model 2 ke top 3 number (jo V7 ki list mein pehle se nahi) bhi KHELNE wale number hain. | V7.9 plan (26 Dec 2026). V7.8 ke sab niyam wahi, aur 'Model 2' TRIAL: (1) Ghaziabad 26 Dec 2026 se Model 2 ki 8 number ki list par, chhote barabar stake par; (2) Desawar par 27 Dec ki subah se Model 2 ke 2 extra number sirf dikhte aur gine jaate hain (khelne ki list mein nahi). V7 ka model, Gali, Faridabad, Shree Ganesh wahi. 1 Feb 2027 ko dobara jaanch.",
+ "note": "V8.3 plan (31 Dec 2026): V8.2 jaisa; naya: Delhi Bazar ka chhota trial box (Model 2 ke 8 number), 2 Jan 2027 se. | V8.2 plan (31 Dec 2026): V8.1 jaisa; naya: Shree Ganesh ke liye Model 2 ka 'haal ke number' wala record (sirf dekhne aur ginne ke liye) aur result bot ki chetavni wali patti. | V8.1 plan (January 2027). (1) V7 ka model 2013-2026 ke data par dobara train; naye niyam 1 Jan 2027 ke result se, purani tarikhon par purane hi. (2) Gali mein 1 Jan 2027 se Model 2 ka pehla number bhi (jab list mein na ho). (3) Gali ka Mangal / Budh 0.5x hataya. Baaki sab V8.0 jaisa. | V8.0 plan (27 Dec 2026). V7.9 ke sab niyam wahi; ek badlav: Desawar mein 28 Dec 2026 ki list se Model 2 ke top 3 number (jo V7 ki list mein pehle se nahi) bhi KHELNE wale number hain. | V7.9 plan (26 Dec 2026). V7.8 ke sab niyam wahi, aur 'Model 2' TRIAL: (1) Ghaziabad 26 Dec 2026 se Model 2 ki 8 number ki list par, chhote barabar stake par; (2) Desawar par 27 Dec ki subah se Model 2 ke 2 extra number sirf dikhte aur gine jaate hain (khelne ki list mein nahi). V7 ka model, Gali, Faridabad, Shree Ganesh wahi. 1 Feb 2027 ko dobara jaanch.",
  "markets": {
   "Gali": {
    "play": true,
@@ -360,7 +360,7 @@
   "stop_units": 450
  },
  "m2": {
-  "note": "MODEL 2 (trial, 26 Dec 2026 se): doosra, alag model (46 ishaare + number ka purana hissa; weight page ke andar M2_LOGIC mein). 'markets' = in market ki plan-setting sirf V7.9 ya naye page par lagti hai (purana page ise nahi padhta, wahan Ghaziabad band hi rehta hai); 'list' = us market ki list Model 2 se; 'extra' = plan ki list ke bahar Model 2 ke sabse upar wale number, sirf dikhane aur ginne ke liye. Desawar ke liye usi raat ki Gali nahi padhi jaati. Sakht jaanch 2017-26 (har saal ke weight pichhle saalon se): Ghaziabad 8 number 10.7% din (barabari 8.9%), 100 par +20; Desawar ke 2 extra number 2.85% din (barabari 2.22%), 100 par +28, 10 mein 7 saal fayda (2022 aur 2024 ghaate ke). Ishaare 25 Dec 2026 ko poora data dekh kar chune gaye the, isliye asli nateeja is se kam ho sakta hai. V8.0 (28 Dec 2026 se): 'plus' = Model 2 ke top 3 number jo plan ki list mein nahi, khelne wale number (Desawar); us tarikh se 'extra' wali line band. V8.1 (1 Jan 2027 se): Gali mein bhi 'plus', sirf pehla number. V8.2: 'recent' = Model 2 ke top number jo us market ke pichhle kuch draw mein aaye; sirf record.",
+  "note": "MODEL 2 (trial, 26 Dec 2026 se): doosra, alag model (46 ishaare + number ka purana hissa; weight page ke andar M2_LOGIC mein). 'markets' = in market ki plan-setting sirf V7.9 ya naye page par lagti hai (purana page ise nahi padhta, wahan Ghaziabad band hi rehta hai); 'list' = us market ki list Model 2 se; 'extra' = plan ki list ke bahar Model 2 ke sabse upar wale number, sirf dikhane aur ginne ke liye. Desawar ke liye usi raat ki Gali nahi padhi jaati. Sakht jaanch 2017-26 (har saal ke weight pichhle saalon se): Ghaziabad 8 number 10.7% din (barabari 8.9%), 100 par +20; Desawar ke 2 extra number 2.85% din (barabari 2.22%), 100 par +28, 10 mein 7 saal fayda (2022 aur 2024 ghaate ke). Ishaare 25 Dec 2026 ko poora data dekh kar chune gaye the, isliye asli nateeja is se kam ho sakta hai. V8.0 (28 Dec 2026 se): 'plus' = Model 2 ke top 3 number jo plan ki list mein nahi, khelne wale number (Desawar); us tarikh se 'extra' wali line band. V8.1 (1 Jan 2027 se): Gali mein bhi 'plus', sirf pehla number. V8.2: 'recent' = Model 2 ke top number jo us market ke pichhle kuch draw mein aaye; sirf record. V8.3: 'box' = aisi market jiska card nahi; Model 2 ke number ek alag chhote box mein (Delhi Bazar).",
   "from": "2026-12-26",
   "markets": {
    "Ghaziabad": {
@@ -408,6 +408,17 @@
     "back": 3,
     "play": false,
     "note": "Shree Ganesh (1 Jan 2027 se, SIRF RECORD): Model 2 ke top 3 number jo Shree Ganesh ke pichhle 3 draw mein bhi aaye. Jaanch 2020-26 (har saal ke weight pichhle saalon se): 1,440 number 1,256 din par, 30 hit = 2.08% (barabari 1.11%), 7 mein 7 saal fayda; hit 42 din mein 1. Ye niyam data dekh kar dhoondha gaya aur hit kam hain, isliye abhi paisa nahi, sirf ginti. 1 Apr 2027 ko jaanch."
+   }
+  },
+  "box": {
+   "Delhi": {
+    "from": "2027-01-02",
+    "count": 8,
+    "stake": 40,
+    "play": true,
+    "label": "Delhi Bazar",
+    "back": 24,
+    "note": "Delhi Bazar (2 Jan 2027 se, TRIAL): Model 2 ke 8 number, chhota barabar stake. Jaanch 2019-26 (har saal ke weight pichhle saalon se): 2,821 din mein 317 din hit = 11.2% (barabari 8.9%), 100 par +26, 8 mein 7 saal barabari se upar; sabse gehra gaddha 896 unit (sab market mein sabse gehra), isliye stake chhota aur badhana nahi. Aaj ke Desawar ke result ke baad final. 1 Apr 2027 ko jaanch."
    }
   }
  }
