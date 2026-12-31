@@ -73,6 +73,9 @@ A_SG = _u("aHR0cHM6Ly9zYXR0YS1raW5nLWZhc3QuY29tL3NocmktZ2FuZXNoL3NhdHRhLXJlc3Vsd
 A_MONTH = _u("aHR0cHM6Ly9zYXR0YS1raW5nLWZhc3QuY29tL2NoYXJ0LnBocD9SZXN1bHRGb3I9e21ufS17eX0mbW9udGg9e206MDJkfSZ5ZWFyPXt5fQ==")
 # chart 2: ek page mein chhe ke chhe market ; pichhla mahina POST se
 B_URL = _u("aHR0cHM6Ly9zYXR0YS1uby1mYXN0LmNvbS9nYWxpL3NhdHRhLWtpbmctcmVzdWx0LWNoYXJ0L2dsLw==")
+# chart 3 (31 Dec 2026): chart 1 ke hi parivaar ki doosri site (alag pata, wahi dhaancha).  SIRF tab padhi jati hai jab chart 1 na khule, aur
+# chart 1 ki JAGAH li jati hai.  Chart 2 ki jagah kabhi nahi (chart 1 aur chart 3 ek hi parivaar ke hain, do alag gawah nahi).
+C_URL = _u("aHR0cHM6Ly9zYXR0YWRlc2F3YXIuY29tLw==")
 
 
 def log(*a):
@@ -145,6 +148,7 @@ def fetch(url, post=None, tag="chart", tries=2):
 
 A_NAMES = {"DSWR": "Desawar", "FRBD": "Faridabad", "GZBD": "Ghaziabad", "GALI": "Gali", "DLBZ": "Delhi", "SRGN": "Shree Ganesh"}
 B_NAMES = {"DS": "Desawar", "GL": "Gali", "DL": "Delhi", "SG": "Shree Ganesh", "FB": "Faridabad", "GD": "Ghaziabad"}
+C_NAMES = {"desawar": "Desawar", "faridabad": "Faridabad", "ghaziabad": "Ghaziabad", "gali": "Gali", "delhi bazar": "Delhi", "shri ganesh": "Shree Ganesh"}
 
 
 def parse_a(h, want, need_rows=1):
@@ -169,6 +173,37 @@ def parse_a(h, want, need_rows=1):
             if re.fullmatch(r"\d{1,2}", v):
                 out[(mk, d)] = int(v)
     return out if rows >= need_rows else None
+
+
+def parse_c(h, need_rows=1):
+    """Chart 3 ka pehla page: kai chhoti table (DATE | naam ...), har line par poori tarikh (title="December 01, 2026").
+    -> {(market, date): number} ya None (dhaancha alag / chhe mein se koi market na mile / kisi khaane par do table alag).  Doosre market chhod diye jate hain."""
+    out, seen, rows = {}, set(), 0
+    for tb in re.findall(r'<table class="chart-table"[^>]*>(.*?)</table>', h or "", re.S):
+        m = re.search(r">\s*DATE\s*</td>(.*?)</tr>", tb, re.S)
+        if not m:
+            return None
+        cols = [C_NAMES.get(re.sub(r"\s+", " ", c).strip().lower()) for c in re.findall(r"<th[^>]*>([^<]*)</th>", m.group(1))]
+        if not cols:
+            return None
+        n = 0
+        for title, cells in re.findall(r'<td class="day" title="([A-Za-z]+ \d{1,2}, \d{4})"\s*>\s*\d{1,2}\s*</td>((?:\s*<td class="number">[^<]*</td>)+)', tb):
+            try:
+                d = datetime.datetime.strptime(title, "%B %d, %Y").date()
+            except ValueError:
+                return None
+            vals = re.findall(r'<td class="number">\s*([^<]*?)\s*</td>', cells)
+            if len(vals) != len(cols):
+                return None
+            n += 1
+            for mk, v in zip(cols, vals):
+                if mk and re.fullmatch(r"\d{1,2}", v):
+                    if out.get((mk, d), int(v)) != int(v):
+                        return None
+                    out[(mk, d)] = int(v)
+        seen.update(c for c in cols if c)
+        rows = max(rows, n)
+    return out if (seen == set(MARKETS) and rows >= need_rows) else None
 
 
 def parse_b(h, need_rows=1):
@@ -224,6 +259,11 @@ def read_charts(now, full=True, targets=()):
                 A.setdefault(k, v)
         for k in bad:
             A.pop(k, None)
+    if A is None:                                      # chart 1 nahi khula: usi parivaar ki doosri site (chart 3) uski jagah
+        C = parse_c(fetch(C_URL, tag="chart 3"), need)
+        if C is not None:
+            A = C
+            log("  chart 1 ki jagah chart 3 padha")
     B = parse_b(fetch(B_URL, tag="chart 2"), need)
     if full and today.day <= 3:                        # mahine ke pehle 3 din: pichhla mahina bhi
         p = today.replace(day=1) - D1
