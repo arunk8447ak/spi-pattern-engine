@@ -1,6 +1,6 @@
 {
 "v": 1,
-"updated": "2027-01-02T17:27:39+05:30",
+"updated": "2027-01-02T17:45:50+05:30",
 "times": {
 "Desawar": {
 "aata": "5:00-5:30 AM",
@@ -91,6 +91,13 @@
 "mk": null,
 "x": "milan | chart 1: theek | chart 2: nahi khula | likha: 0 | sawaal: 0",
 "run": "53293823982"
+},
+{
+"t": "2027-01-02T17:45:50+05:30",
+"k": "watch",
+"mk": "Faridabad",
+"x": "nigrani shuru: 2 Jan ka result, har minute 18:15 se",
+"run": "53296015847"
 }
 ]
 }
