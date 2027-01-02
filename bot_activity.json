@@ -1,6 +1,6 @@
 {
 "v": 1,
-"updated": "2027-01-02T22:15:00+05:30",
+"updated": "2027-01-02T22:30:00+05:30",
 "times": {
 "Desawar": {
 "aata": "5:00-5:30 AM",
@@ -188,6 +188,27 @@
 "k": "fill",
 "mk": "Ghaziabad",
 "x": "2 Jan: 85 bhara [bhara (dono chart)]",
+"run": "53323235042"
+},
+{
+"t": "2027-01-02T22:15:00+05:30",
+"k": "poll",
+"mk": "Ghaziabad",
+"x": "2 Jan | chart 1: 85 | chart 2: 85 | tool: 85 | intezaar",
+"run": "53323235042"
+},
+{
+"t": "2027-01-02T22:16:00+05:30",
+"k": "poll",
+"mk": "Ghaziabad",
+"x": "2 Jan | chart 1: 85 | chart 2: 85 | tool: 85 | pakka, 15 minute aur nazar",
+"run": "53323235042"
+},
+{
+"t": "2027-01-02T22:30:00+05:30",
+"k": "end",
+"mk": null,
+"x": "nigrani khatam: 21 baar chart dekhe, 44 minute",
 "run": "53323235042"
 }
 ]
