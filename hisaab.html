@@ -307,9 +307,13 @@ svg.db-spark{display:block;width:100%;height:74px;margin:12px 0 6px}
   .db-rg{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px}
   .db-rc{height:190px}
 }
+
+/* Kairos top tabs (2 Jan 2027) */
+.kx-nav{position:sticky;top:0;z-index:250;display:flex;align-items:center;gap:10px;height:42px;padding:0 10px;margin:0;background:rgba(6,9,20,.93);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(148,163,184,.16);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-sizing:border-box;width:100%;text-align:left}.kx-nav *{box-sizing:border-box}.kx-b{flex:0 0 auto;font-weight:900;letter-spacing:2px;font-size:12px;line-height:1;text-decoration:none;padding:8px 4px;color:#7dd3fc;background:linear-gradient(90deg,#22d3ee,#818cf8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}.kx-t{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto;min-width:0;align-items:center}.kx-t::-webkit-scrollbar{display:none}.kx-t a{flex:0 0 auto;color:#94a3b8;text-decoration:none;font-size:12px;font-weight:700;line-height:1;padding:8px 11px;border-radius:9px;white-space:nowrap;border:1px solid transparent}.kx-t a:hover{color:#e2e8f0;background:rgba(255,255,255,.05)}.kx-t a.on{color:#fff;background:linear-gradient(135deg,rgba(34,211,238,.22),rgba(129,140,248,.22));border-color:rgba(125,211,252,.45);box-shadow:0 0 12px rgba(56,189,248,.25)}.tabs{top:42px}.db-fb{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid rgba(148,163,184,.12)}.db-f{display:flex;flex-direction:column;gap:4px;min-width:0}.db-f>span{font-size:9.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}.db-f select,.db-f input{height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#e8eef7;font:600 12.5px/1 inherit;font-family:inherit;padding:0 9px;outline:none;color-scheme:dark;max-width:100%}.db-f select:focus,.db-f input:focus{border-color:rgba(125,165,255,.75)}.db-f.on select,.db-f.on input{border-color:rgba(125,165,255,.85);background:rgba(79,140,255,.16);color:#fff}.db-fq{display:flex;gap:4px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:11px;padding:3px;height:34px;align-items:center}.db-fq button{border:none;background:none;color:var(--muted);font:600 11.5px/1 inherit;font-family:inherit;padding:7px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}.db-fq button.on{background:rgba(79,140,255,.25);color:#fff}.db-fclr{height:34px;border-radius:10px;border:1px solid rgba(251,113,133,.5);background:rgba(251,113,133,.1);color:#fda4af;font:700 11.5px/1 inherit;font-family:inherit;padding:0 11px;cursor:pointer;white-space:nowrap}.db-fnote{flex:1 1 100%;font-size:11px;color:#fbbf24}@media (max-width:560px){ .db-f{flex:1 1 calc(50% - 6px)} .db-f select,.db-f input{width:100%} .db-f.db-fw{flex:1 1 100%} }
 </style>
 </head>
 <body>
+<div class="kx-nav" id="kx-nav"><a class="kx-b" href="index.html">KAIROS</a><div class="kx-t"><a href="youtube_companion%20v7.html?v=jan2">V7</a><a href="youtube_companion_v5.html?v=jan2">V5</a><a href="youtube_companion%20v3.html?v=jan2">V3</a><a href="hisaab.html?v=jan2" class="on">Ledger</a><a href="bots.html?v=jan2">Bot Room</a><a href="setup.html?v=jan2">Setup</a></div></div>
 <div class="wrap">
   <div class="top">
     <a class="btn plain" href="index.html">&#8592; Portal</a>
@@ -1533,7 +1537,7 @@ function tClr(){ var n=tName(); TF[n]={q:'', open:tS(n).open, c:{}}; tDraw(); }
 // model / market / khaiwala scoreboards. Reads the same bets as Summary: Entry tab + live phone bets, my stake only.
 // 15 Dec 2026: + Bankroll card (rollovers: how much own money was in play, how often, month by month).
 // Pending bets count as money spent until the result comes (same rule as Summary).
-var DB = { mon:'__cur__', day:null }, DBR = { std:0.05, by:{} }, DBS = [];
+var DB = { mon:'__cur__', day:null, from:'', to:'', mkt:'all', mod:'all', kw:'all' }, DBR = { std:0.05, by:{} }, DBS = [];
 var DB_COL = ['#22d3ee','#60a5fa','#a78bfa','#94a3b8','#fbbf24','#fb7185'], DB_MODS = ['V7','V5','V3'], DB_MCOL = {V7:'#4f8cff', V5:'#a78bfa', V3:'#f5b942', Other:'#64748b'};
 function mineModel(){   // Entry tab + (for months before its first month) the older record from the Ledger tab
   var E=entryModel(); if(!E) return E; var first=dbMonths(E.filter(function(b){ return b.ml>0; }))[0], L=first?ledgerModel():null;
@@ -1848,17 +1852,45 @@ function dbRollCard(D, X, days, months, cur, pLab){
   return h+'</div>';
 }
 function dbRollGo(){ var e=$('db-roll'); if(e && e.scrollIntoView){ try{ e.scrollIntoView({behavior:'smooth', block:'start'}); }catch(x){ e.scrollIntoView(); } } }
+// -- Dashboard filters (2 Jan 2027): dates (from / to), market, model, khaiwala. Month list = the same month switch as the arrows.
+function dbKw(b){ return b.kw||'(blank)'; }
+function dbFilt(D, noRange){ var a=noRange?null:parseDay(DB.from), z=noRange?null:parseDay(DB.to); if(!DB.from) a=null; if(!DB.to) z=null;
+  return D.filter(function(b){ if(DB.mkt!=='all' && b.mkt!==DB.mkt) return false; if(DB.mod!=='all' && dbMod(b)!==DB.mod) return false; if(DB.kw!=='all' && dbKw(b)!==DB.kw) return false;
+    if(a!==null || z!==null){ if(b.t===null) return false; if(a!==null && b.t<a) return false; if(z!==null && b.t>z) return false; } return true; }); }
+function dbRng(){ return !!((DB.from && parseDay(DB.from)!==null) || (DB.to && parseDay(DB.to)!==null)); }
+function dbRngLab(){ var a=DB.from?parseDay(DB.from):null, z=DB.to?parseDay(DB.to):null; if(a!==null && z!==null) return (a===z)?dayLabel(a):(dayLabel(a).replace(/ \d\d$/,'')+' \u2013 '+dayLabel(z)); if(a!==null) return 'From '+dayLabel(a); if(z!==null) return 'Up to '+dayLabel(z); return 'All time'; }
+function dbFAct(){ return dbRng() || DB.mkt!=='all' || DB.mod!=='all' || DB.kw!=='all'; }
+function dbRedraw(){ DB.day=null; if(HK.tab==='dash') $('view').innerHTML=vDash(); }
+function dbF(k, v){ DB[k]=v; dbRedraw(); }
+function dbPreset(n){ var T=todayNo(); DB.to=isoOf(T); DB.from=(n==='y') ? (dayParts(T).y+'-01-01') : isoOf(T-n+1); DB.pre=String(n); dbRedraw(); }
+function dbClear(){ DB.from=''; DB.to=''; DB.mkt='all'; DB.mod='all'; DB.kw='all'; DB.pre=''; dbRedraw(); }
+function dbFilterBar(D0, cur){
+  var rng=dbRng(), ms=dbMonths(dbFilt(D0, true)).slice().reverse(), lo=null, hi=null, T=todayNo(); D0.forEach(function(b){ if(b.t===null) return; if(lo===null||b.t<lo) lo=b.t; if(hi===null||b.t>hi) hi=b.t; }); if(hi===null||T>hi) hi=T;
+  function sel(id, key, lab, vals, w){ var cv=DB[key]; if(cv!=='all' && vals.indexOf(cv)<0) vals=vals.concat([cv]); return '<label class="db-f'+(w?' db-fw':'')+(cv!=='all'?' on':'')+'"><span>'+lab+'</span><select id="'+id+'" onchange="dbF(\''+key+'\',this.value)"><option value="all">All</option>'+vals.map(function(v){ return '<option value="'+esc(v)+'"'+(v===cv?' selected':'')+'>'+esc(v)+'</option>'; }).join('')+'</select></label>'; }
+  var mk=uniq(D0.map(function(b){ return b.mkt; })); mk.sort(function(a,b){ var x=matSlot(a), y=matSlot(b); return (x<0?9:x)-(y<0?9:y); });
+  var md=['V7','V5','V3','Other'].filter(function(k){ return D0.some(function(b){ return dbMod(b)===k; }); }), kw=uniq(D0.map(dbKw));
+  var pre=rng?(DB.pre||''):'';
+  var h='<div class="db-fb" id="db-fb">'
+    +'<label class="db-f db-fw'+(rng?'':' on')+'"><span>Month</span><select id="db-fmon" onchange="if(this.value)dbSet(\'mon\',this.value)">'+(rng?'<option value="" selected>Custom dates</option>':'')+ms.map(function(m){ return '<option value="'+m+'"'+((!rng&&m===cur)?' selected':'')+'>'+esc(monLabel(m))+'</option>'; }).join('')+'<option value="all"'+((!rng&&cur==='all')?' selected':'')+'>All time</option></select></label>'
+    +'<label class="db-f'+(DB.from?' on':'')+'"><span>From</span><input type="date" id="db-from" value="'+esc(DB.from)+'"'+(lo!==null?' min="'+isoOf(lo)+'"':'')+' max="'+isoOf(hi)+'" onchange="DB.pre=\'\';dbF(\'from\',this.value)"></label>'
+    +'<label class="db-f'+(DB.to?' on':'')+'"><span>To</span><input type="date" id="db-to" value="'+esc(DB.to)+'"'+(lo!==null?' min="'+isoOf(lo)+'"':'')+' max="'+isoOf(hi)+'" onchange="DB.pre=\'\';dbF(\'to\',this.value)"></label>'
+    +'<div class="db-f db-fw"><span>Quick</span><div class="db-fq" id="db-fq">'+[[7,'7 days'],[30,'30 days'],[90,'90 days'],['y','This year']].map(function(q){ return '<button type="button" class="'+(pre===String(q[0])?'on':'')+'" onclick="dbPreset('+(q[0]==='y'?'\'y\'':q[0])+')">'+q[1]+'</button>'; }).join('')+'</div></div>'
+    +sel('db-fmkt','mkt','Market',mk)+sel('db-fmod','mod','Model',md)+sel('db-fkw','kw','Khaiwala',kw,1)
+    +(dbFAct()?'<button type="button" class="db-fclr" id="db-fclr" onclick="dbClear()">Clear filters \u2715</button>':'');
+  return h+'</div>'; }
 function vDash(){
-  var D=dbMine();
-  if(!D.length) return '<div class="para">No bets yet. Add a bet from a model page or the Sheet and it will show here.</div>';
+  var D0=dbMine();
+  if(!D0.length) return '<div class="para">No bets yet. Add a bet from a model page or the Sheet and it will show here.</div>';
   DBR=dbRates();
-  var months=dbMonths(D), cur=dbCur(months), isAll=(cur==='all');
+  var rng=dbRng(), D=dbFilt(D0);
+  if(!D.length) return '<div class="db" id="db"><div class="db-c db-s12" style="padding:12px 14px"><div class="db-per"><div class="db-perl"><div class="db-pert" id="db-period">'+esc(rng?dbRngLab():'No bets')+'</div><div class="db-x" id="db-nomatch">No bets match these filters.</div></div></div>'+dbFilterBar(D0, 'all')+'</div></div>';
+  var months=dbMonths(D), cur=rng?'all':dbCur(months), isAll=(cur==='all');
   var F = isAll ? D : D.filter(function(b){ return bMon(b)===cur; });
   var A=dbAgg(F), days=dbDays(F, cur), act=days.filter(function(d){ return d.b>0; });
   var ci=months.indexOf(cur), prev=(ci>0)?months[ci-1]:null, PA=prev?dbAgg(D.filter(function(b){ return bMon(b)===prev; })):null;
   var cm=monKey(todayNo()), thisM=months.indexOf(cm)>=0?cm:months[months.length-1], ti=months.indexOf(thisM), lastM=ti>0?months[ti-1]:null;
   if(DB.day!==null && !F.some(function(b){ return b.t===DB.day; })) DB.day=null;
-  var pLab=isAll?'All time':monLabel(cur), span=act.length ? (dayLabel(act[0].t).replace(/ \d\d$/,'')+(act.length>1?' \u2013 '+dayLabel(act[act.length-1].t):' '+String(dayParts(act[0].t).y).slice(2))) : '';
+  var pLab=isAll?(rng?dbRngLab():'All time'):monLabel(cur), span=act.length ? (dayLabel(act[0].t).replace(/ \d\d$/,'')+(act.length>1?' \u2013 '+dayLabel(act[act.length-1].t):' '+String(dayParts(act[0].t).y).slice(2))) : '';
   DBS=dbSignals(F, A, days);
   var RX=dbRoll(F);
   var story=[], T0=todayNo();
@@ -1878,7 +1910,7 @@ function vDash(){
     +'<button class="db-nav" id="db-next" onclick="dbStep(1)"'+((!isAll && ci<months.length-1)?'':' disabled')+' aria-label="Next month">\u203A</button>'
     +'<div class="db-seg" id="db-seg"><button class="'+(cur===thisM?'on':'')+'" onclick="dbSet(\'mon\',\''+thisM+'\')">This month</button>'
     +(lastM?'<button class="'+(cur===lastM?'on':'')+'" onclick="dbSet(\'mon\',\''+lastM+'\')">Last month</button>':'')
-    +'<button class="'+(isAll?'on':'')+'" onclick="dbSet(\'mon\',\'all\')">All time</button></div></div></div>';
+    +'<button class="'+((isAll&&!rng)?'on':'')+'" onclick="dbSet(\'mon\',\'all\')">All time</button></div></div>'+dbFilterBar(D0, cur)+'</div>';
   // hero
   h+='<div class="db-c db-hero '+(A.n>0?'up':(A.n<0?'dn':''))+' db-s5"><div class="db-t">Net profit \u00B7 '+esc(pLab)+'</div>'
     +'<div class="db-heron '+cls(A.n)+'" id="db-net">'+dbS(A.n)+'</div>'
@@ -1940,16 +1972,17 @@ function vDash(){
     +'<div style="text-align:center;margin-top:10px"><button class="btn" onclick="dbGo()">All bets of '+esc(pLab)+' \u2192</button></div></div>';
   return h+'</div>';
 }
-function dbSet(k, v){ DB[k]=v; if(k==='mon') DB.day=null; if(HK.tab==='dash') $('view').innerHTML=vDash(); }
+function dbSet(k, v){ DB[k]=v; if(k==='mon'){ DB.day=null; DB.from=''; DB.to=''; DB.pre=''; } if(HK.tab==='dash') $('view').innerHTML=vDash(); }
 function dbDay(t){ DB.day=(DB.day===t)?null:t; if(HK.tab!=='dash') return; $('view').innerHTML=vDash(); var e=$('db-daypanel'); if(e && DB.day!==null && e.scrollIntoView){ try{ e.scrollIntoView({block:'nearest'}); }catch(x){} } }
 function dbStep(dir){
-  var months=dbMonths(dbMine()), cur=dbCur(months), i=(cur==='all')?months.length:months.indexOf(cur), j=i+dir;
+  var months=dbMonths(dbFilt(dbMine(), true)), cur=dbRng()?'all':dbCur(months), i=(cur==='all')?months.length:months.indexOf(cur), j=i+dir;
   if(j<0 || j>=months.length) return;
   dbSet('mon', months[j]);
 }
 function dbGo(extra){
-  var months=dbMonths(dbMine()), cur=dbCur(months), tb='bets', x=xS(tb), f=xDefault();
+  var months=dbMonths(dbFilt(dbMine(), true)), cur=dbRng()?'all':dbCur(months), tb='bets', x=xS(tb), f=xDefault();
   if(cur!=='all'){ f.mon=cur; f.yr=cur.slice(0,4); }
+  if(dbRng()){ f.from=DB.from; f.to=DB.to; } if(DB.mkt!=='all') f.mkt=DB.mkt; if(DB.mod!=='all' && DB.mod!=='Other') f.mod=DB.mod; if(DB.kw!=='all' && DB.kw!=='(blank)') f.kw=DB.kw;
   if(HK.P) f.who='M';
   if(extra) Object.keys(extra).forEach(function(k){ f[k]=extra[k]; });
   if(f.from || f.to){ f.mon='all'; f.yr='all'; }
