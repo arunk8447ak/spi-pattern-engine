@@ -1,6 +1,6 @@
 {
 "v": 1,
-"updated": "2027-01-02T22:30:00+05:30",
+"updated": "2027-01-02T23:01:34+05:30",
 "times": {
 "Desawar": {
 "aata": "5:00-5:30 AM",
@@ -210,6 +210,27 @@
 "mk": null,
 "x": "nigrani khatam: 21 baar chart dekhe, 44 minute",
 "run": "53323235042"
+},
+{
+"t": "2027-01-02T23:01:22+05:30",
+"k": "check",
+"mk": null,
+"x": "milan shuru: Ghaziabad ke result ka dobara milan",
+"run": "53332365816"
+},
+{
+"t": "2027-01-02T23:01:22+05:30",
+"k": "warn",
+"mk": null,
+"x": "chart 1 nahi khula, uski jagah chart 3 padha",
+"run": "53332365816"
+},
+{
+"t": "2027-01-02T23:01:22+05:30",
+"k": "check",
+"mk": null,
+"x": "milan | chart 1: theek | chart 2: theek | likha: 0 | sawaal: 0",
+"run": "53332365816"
 }
 ]
 }
