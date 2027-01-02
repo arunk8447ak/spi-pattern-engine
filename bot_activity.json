@@ -1,6 +1,6 @@
 {
 "v": 1,
-"updated": "2027-01-02T16:46:00+05:30",
+"updated": "2027-01-02T17:01:00+05:30",
 "times": {
 "Desawar": {
 "aata": "5:00-5:30 AM",
@@ -55,6 +55,27 @@
 "k": "fill",
 "mk": "Shree Ganesh",
 "x": "2 Jan: 33 bhara [bhara (dono chart)]",
+"run": "53286503262"
+},
+{
+"t": "2027-01-02T16:46:00+05:30",
+"k": "poll",
+"mk": "Shree Ganesh",
+"x": "2 Jan | chart 1: 33 | chart 2: 33 | tool: 33 | intezaar",
+"run": "53286503262"
+},
+{
+"t": "2027-01-02T16:47:00+05:30",
+"k": "poll",
+"mk": "Shree Ganesh",
+"x": "2 Jan | chart 1: 33 | chart 2: 33 | tool: 33 | pakka, 15 minute aur nazar",
+"run": "53286503262"
+},
+{
+"t": "2027-01-02T17:01:00+05:30",
+"k": "end",
+"mk": null,
+"x": "nigrani khatam: 22 baar chart dekhe, 45 minute",
 "run": "53286503262"
 }
 ]
