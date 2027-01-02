@@ -28,6 +28,7 @@ D1 = datetime.timedelta(days=1)
 MARKETS = ["Desawar", "Delhi", "Shree Ganesh", "Faridabad", "Ghaziabad", "Gali"]          # ek tarikh ke andar result ka kram
 MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 RESULTS_PATH, CHECK_PATH, WORKFLOW_FILE = "spi_results.json", "results_check.json", "kairos_results.yml"
+ACT_PATH = "bot_activity.json"      # bot ki diary (Bot Room page isi ko padhta hai)
 
 # ---------------------------------------------------------------- TIME (IST) - sirf yahi table badalni hoti hai
 # Ye time user ne 17 Dec 2026 ko khud diye.
@@ -54,11 +55,13 @@ MAX_FIX = 3          # ek baar mein is se zyada purane result badalne pade to ku
 SRC_EVERY = 20       # chart ke khulne / na khulne ka badlaav zyada se zyada itne minute mein ek baar likha jata hai
 MAX_RUN = 190        # ek run zyada se zyada itne minute chalti hai
 KEEP_EVENTS = 80
+KEEP_ACT = 300       # diary mein itni line rehti hain
 
 ENV = os.environ.get
 REPO_NAME = ENV("GITHUB_REPOSITORY") or "arunk8447ak/spi-pattern-engine"
 BRANCH = ENV("BRANCH") or "main"
 DRY = ENV("DRY_RUN") == "1"
+DIARY = ENV("KAIROS_DIARY") != "0"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
       "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-IN,en;q=0.9"}
 
@@ -126,6 +129,71 @@ def p2(v):
 
 def day_txt(d):
     return "%d %s" % (d.day, MONTHS[d.month - 1][:3])
+
+
+# ---------------------------------------------------------------- diary (Bot Room page ke liye; result ke faisle se iska koi lena-dena nahi)
+ACT = {"new": [], "keys": set(), "sig": {}, "run": None, "watched": False, "flag": False}
+
+
+def act(kind, text, mk=None, key=None, now=None):
+    """Diary mein ek line.  kind: start / watch / poll / fill / fix / check / warn / err / end.  key di ho to wahi line ek run mein dobara nahi likhi jati."""
+    try:
+        if not DIARY:
+            return
+        if key is not None:
+            if key in ACT["keys"]:
+                return
+            ACT["keys"].add(key)
+        ACT["new"].append({"t": iso_t(now or now_ist()), "k": str(kind), "mk": mk, "x": str(text)[:220], "run": ACT.get("run")})
+        if kind in ("warn", "err", "fill", "fix"):
+            ACT["flag"] = True
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def act_times():
+    out = {}
+    for mk in MARKETS:
+        t = TIMES[mk]
+        out[mk] = {"aata": t["aata"], "watch": "%02d:%02d" % t["watch"], "late": "%02d:%02d" % t["late"]}
+    return out
+
+
+def act_bytes(repo, head, now):
+    """Repo ki purani diary + is run ki nayi line -> file ke bytes.  Kuch bhi gadbad ho to None (diary chhoot jaye, result nahi)."""
+    try:
+        old = []
+        raw = repo.read(ACT_PATH, head)
+        if raw:
+            try:
+                old = list(json.loads(raw.decode("utf-8")).get("lines") or [])
+            except Exception:  # noqa: BLE001
+                old = []
+        lines = (old + ACT["new"])[-KEEP_ACT:]
+        doc = {"v": 1, "updated": iso_t(now), "times": act_times(), "pre": PRE, "settle": SETTLE, "lines": lines}
+        return json.dumps(doc, indent=0, ensure_ascii=False).encode("utf-8")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def act_flush(repo, now):
+    """Run ke ant mein: nigrani hui ho (ya koi chetavni / galti ho) aur kuch line bachi hon to sirf diary ki ek commit."""
+    try:
+        if not DIARY or not ACT["new"] or not (ACT["watched"] or ACT["flag"]):
+            return False
+        for _ in range(3):
+            head = repo.head()
+            b = act_bytes(repo, head, now)
+            if b is None:
+                return False
+            if repo.commit({ACT_PATH: b}, "Kairos auto: bot diary", head):
+                ACT["new"] = []
+                ACT["flag"] = False
+                return True
+            sleep(2)
+    except Exception:  # noqa: BLE001
+        pass
+    return False
 
 
 # ---------------------------------------------------------------- charts
@@ -264,6 +332,7 @@ def read_charts(now, full=True, targets=()):
         if C is not None:
             A = C
             log("  chart 1 ki jagah chart 3 padha")
+            act("warn", "chart 1 nahi khula, uski jagah chart 3 padha", key="c3", now=now)
     B = parse_b(fetch(B_URL, tag="chart 2"), need)
     if full and today.day <= 3:                        # mahine ke pehle 3 din: pichhla mahina bhi
         p = today.replace(day=1) - D1
@@ -639,8 +708,16 @@ def sync_once(repo, now, A, B, mem, cache, mode):
         if not plan["state"].get("updated"):
             plan["state"]["updated"] = iso_t(now)
         files[CHECK_PATH] = json.dumps(plan["state"], indent=1, ensure_ascii=False).encode("utf-8")
+        for mk, d, old, v, kind in plan["writes"]:
+            act("fix" if kind == "fix" else "fill", f"{day_txt(d)}: " + (f"{p2(old)} -> {p2(v)}" if old is not None else f"{p2(v)} bhara") + f" [{KIND_TXT[kind]}]", mk, key=("w", mk, d.isoformat(), old, v, kind), now=now)
+        ab = act_bytes(repo, head, now) if (DIARY and ACT["new"]) else None
+        if ab is not None:
+            files[ACT_PATH] = ab
         sha = repo.commit(files, message(plan), head)
         if sha:
+            if ab is not None:
+                ACT["new"] = []
+                ACT["flag"] = False
             cache.update(head=sha, tool=new_tool, state=plan["state"], fresh=False)
             for mk, d, old, v, kind in plan["writes"]:
                 log(f"  >> {mk} {day_txt(d)}: " + (f"{p2(old)} -> {p2(v)}" if old is not None else p2(v)) + f"  [{KIND_TXT[kind]}]")
@@ -673,10 +750,17 @@ def show(now, cache, A, B, plan, active):
         mk, d = tgt["mk"], tgt["d"]
         a = (A or {}).get((mk, d)); b = (B or {}).get((mk, d)); t = to_int((tool.get(mk) or {}).get(d.isoformat()))
         log(f"{now:%H:%M} {mk} {day_txt(d)} | chart 1: {p2(a) if A is not None else 'nahi khula'} | chart 2: {p2(b) if B is not None else 'nahi khula'} | tool: {p2(t)} | {tgt['phase']}{' (5 min)' if tgt.get('pre') else ''}")
+        sig = (a, b, t, A is None, B is None, tgt["phase"])
+        if ACT["sig"].get((mk, d)) != sig:
+            ACT["sig"][(mk, d)] = sig
+            ph = {"wait": "intezaar", "single": "abhi ek hi chart par", "settle": "pakka, 15 minute aur nazar"}.get(tgt["phase"], tgt["phase"])
+            act("poll", f"{day_txt(d)} | chart 1: {p2(a) if A is not None else 'nahi khula'} | chart 2: {p2(b) if B is not None else 'nahi khula'} | tool: {p2(t)} | {ph}", mk, now=now)
     if not active:
         log(f"{now:%H:%M} milan | chart 1: {'theek' if plan['okA'] else ('nahi khula' if A is None else 'bharosa nahi')} | chart 2: {'theek' if plan['okB'] else ('nahi khula' if B is None else 'bharosa nahi')} | likha: {len(plan['writes'])} | sawaal: {len(plan['issues'])}")
+        act("check" if (plan["okA"] and plan["okB"]) else "warn", f"milan | chart 1: {'theek' if plan['okA'] else ('nahi khula' if A is None else 'bharosa nahi')} | chart 2: {'theek' if plan['okB'] else ('nahi khula' if B is None else 'bharosa nahi')} | likha: {len(plan['writes'])} | sawaal: {len(plan['issues'])}", now=now)
     for i in plan["issues"]:
         log(f"  ?? {i['mk']} {i['d']} [{i['kind']}] tool {p2(i['tool']) if i['kind'] != 'bulk' else i['tool']} | chart 1 {p2(i['a'])} | chart 2 {p2(i['b'])}")
+        act("warn", f"sawaal {i['d']} [{i['kind']}] tool {p2(i['tool']) if i['kind'] != 'bulk' else i['tool']} | chart 1 {p2(i['a'])} | chart 2 {p2(i['b'])}", i["mk"], key=("q", i["mk"], i["d"], i["kind"], str(i["tool"]), i["a"], i["b"]), now=now)
 
 
 def run(mode="normal", repo=None):
@@ -687,6 +771,7 @@ def run(mode="normal", repo=None):
         log("  ek purani run abhi nigrani kar rahi hai -> ye run band")
         return
     mem, cache, polls, told, errors = {}, {}, 0, False, 0
+    ACT.update(new=[], keys=set(), sig={}, run=(ENV("GITHUB_RUN_ID") or None), watched=False, flag=False)
     sraw = repo.read(CHECK_PATH, repo.head())
     state0 = json.loads(sraw.decode("utf-8")) if sraw else None
     fresh = sraw is None
@@ -694,6 +779,7 @@ def run(mode="normal", repo=None):
         now = now_ist()
         if (now - t0) > mins(MAX_RUN):
             log("  run ka waqt poora")
+            act("end", "run ka waqt poora (agli run aage dekhegi)", now=now)
             break
         state = cache.get("state") if "state" in cache else state0
         tg = [] if mode == "check" else watch_targets(now, state)
@@ -707,9 +793,13 @@ def run(mode="normal", repo=None):
                 log("  abhi kuch dekhna nahi")
                 break
             log(f"  milan: {why}")
+            act("check", f"milan shuru: {why}", now=now)
         elif not told:
             log("  nigrani: " + ", ".join(f"{x['mk']} {day_txt(x['d'])} (har minute {x['start']:%H:%M} se)" for x in tg))
             told = True
+            ACT["watched"] = True
+            for x in tg:
+                act("watch", f"nigrani shuru: {day_txt(x['d'])} ka result, har minute {x['start']:%H:%M} se", x["mk"], key=("ws", x["mk"], x["d"].isoformat()), now=now)
         full = (not tg) or polls == 0 or polls % 10 == 0
         try:
             A, B = read_charts(now, full=full, targets=tuple(x["mk"] for x in tg))
@@ -718,6 +808,7 @@ def run(mode="normal", repo=None):
         except Exception as e:  # noqa: BLE001  (ek baar ki dikkat se nigrani na ruke)
             errors += 1
             log(f"  dikkat ({type(e).__name__}: {str(e)[:120]}); {errors} baar")
+            act("err", f"dikkat ({type(e).__name__}); {errors} baar; 20 second baad dobara", now=now)
             if errors >= 5 or not tg:
                 break
             cache.pop("head", None)
@@ -745,6 +836,10 @@ def run(mode="normal", repo=None):
         if starts:
             wake = min(wake, min(starts))              # 'watch' ka waqt aate hi har minute shuru
         sleep(max(5.0, (wake - later).total_seconds()))
+    if mode != "check":
+        if ACT["watched"]:
+            act("end", f"nigrani khatam: {polls} baar chart dekhe, {(now_ist() - t0).total_seconds() / 60:.0f} minute")
+        act_flush(repo, now_ist())
     log(f"khatam | {polls} baar chart dekhe | {(now_ist() - t0).total_seconds() / 60:.0f} minute")
 
 
