@@ -132,7 +132,7 @@ def day_txt(d):
 
 
 # ---------------------------------------------------------------- diary (Bot Room page ke liye; result ke faisle se iska koi lena-dena nahi)
-ACT = {"new": [], "keys": set(), "sig": {}, "run": None, "watched": False, "flag": False}
+ACT = {"new": [], "keys": set(), "sig": {}, "sig1": {}, "push": False, "run": None, "watched": False, "flag": False}
 
 
 def act(kind, text, mk=None, key=None, now=None):
@@ -755,6 +755,9 @@ def show(now, cache, A, B, plan, active):
             ACT["sig"][(mk, d)] = sig
             ph = {"wait": "intezaar", "single": "abhi ek hi chart par", "settle": "pakka, 15 minute aur nazar"}.get(tgt["phase"], tgt["phase"])
             act("poll", f"{day_txt(d)} | chart 1: {p2(a) if A is not None else 'nahi khula'} | chart 2: {p2(b) if B is not None else 'nahi khula'} | tool: {p2(t)} | {ph}", mk, now=now)
+            if (a is not None) != (b is not None) and not ACT["sig1"].get((mk, d)):
+                ACT["sig1"][(mk, d)] = True        # number pehli baar kisi ek chart par dikha: diary abhi save ho (Bot Room par turant dikhe)
+                ACT["push"] = True
     if not active:
         log(f"{now:%H:%M} milan | chart 1: {'theek' if plan['okA'] else ('nahi khula' if A is None else 'bharosa nahi')} | chart 2: {'theek' if plan['okB'] else ('nahi khula' if B is None else 'bharosa nahi')} | likha: {len(plan['writes'])} | sawaal: {len(plan['issues'])}")
         act("check" if (plan["okA"] and plan["okB"]) else "warn", f"milan | chart 1: {'theek' if plan['okA'] else ('nahi khula' if A is None else 'bharosa nahi')} | chart 2: {'theek' if plan['okB'] else ('nahi khula' if B is None else 'bharosa nahi')} | likha: {len(plan['writes'])} | sawaal: {len(plan['issues'])}", now=now)
@@ -771,7 +774,7 @@ def run(mode="normal", repo=None):
         log("  ek purani run abhi nigrani kar rahi hai -> ye run band")
         return
     mem, cache, polls, told, errors = {}, {}, 0, False, 0
-    ACT.update(new=[], keys=set(), sig={}, run=(ENV("GITHUB_RUN_ID") or None), watched=False, flag=False)
+    ACT.update(new=[], keys=set(), sig={}, sig1={}, push=False, run=(ENV("GITHUB_RUN_ID") or None), watched=False, flag=False)
     sraw = repo.read(CHECK_PATH, repo.head())
     state0 = json.loads(sraw.decode("utf-8")) if sraw else None
     fresh = sraw is None
@@ -816,6 +819,10 @@ def run(mode="normal", repo=None):
             continue
         polls += 1
         show(now, cache, A, B, plan, tg)
+        if ACT.get("push"):
+            ACT["push"] = False
+            if mode != "check":
+                act_flush(repo, now)
         if polls == 1 or mode == "check":
             table(now, cache.get("tool") or {}, A, B)
         if mode == "check":
