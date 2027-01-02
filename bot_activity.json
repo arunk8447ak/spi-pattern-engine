@@ -1,6 +1,6 @@
 {
 "v": 1,
-"updated": "2027-01-02T17:45:50+05:30",
+"updated": "2027-01-02T18:21:00+05:30",
 "times": {
 "Desawar": {
 "aata": "5:00-5:30 AM",
@@ -97,6 +97,20 @@
 "k": "watch",
 "mk": "Faridabad",
 "x": "nigrani shuru: 2 Jan ka result, har minute 18:15 se",
+"run": "53296015847"
+},
+{
+"t": "2027-01-02T17:45:50+05:30",
+"k": "poll",
+"mk": "Faridabad",
+"x": "2 Jan | chart 1: -- | chart 2: -- | tool: -- | intezaar",
+"run": "53296015847"
+},
+{
+"t": "2027-01-02T18:21:00+05:30",
+"k": "fill",
+"mk": "Faridabad",
+"x": "2 Jan: 51 bhara [bhara (dono chart)]",
 "run": "53296015847"
 }
 ]
