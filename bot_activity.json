@@ -1,0 +1,61 @@
+{
+"v": 1,
+"updated": "2027-01-02T16:46:00+05:30",
+"times": {
+"Desawar": {
+"aata": "5:00-5:30 AM",
+"watch": "05:15",
+"late": "07:30"
+},
+"Delhi": {
+"aata": "3:00-3:30 PM",
+"watch": "15:00",
+"late": "17:30"
+},
+"Shree Ganesh": {
+"aata": "4:30-5:00 PM",
+"watch": "16:45",
+"late": "19:00"
+},
+"Faridabad": {
+"aata": "6:00-6:30 PM",
+"watch": "18:15",
+"late": "20:30"
+},
+"Ghaziabad": {
+"aata": "10:00-10:30 PM",
+"watch": "22:15",
+"late": "24:30"
+},
+"Gali": {
+"aata": "12:00-12:30 AM",
+"watch": "24:00",
+"late": "26:30"
+}
+},
+"pre": 30,
+"settle": 15,
+"lines": [
+{
+"t": "2027-01-02T16:15:51+05:30",
+"k": "watch",
+"mk": "Shree Ganesh",
+"x": "nigrani shuru: 2 Jan ka result, har minute 16:45 se",
+"run": "53286503262"
+},
+{
+"t": "2027-01-02T16:15:51+05:30",
+"k": "poll",
+"mk": "Shree Ganesh",
+"x": "2 Jan | chart 1: -- | chart 2: -- | tool: -- | intezaar",
+"run": "53286503262"
+},
+{
+"t": "2027-01-02T16:46:00+05:30",
+"k": "fill",
+"mk": "Shree Ganesh",
+"x": "2 Jan: 33 bhara [bhara (dono chart)]",
+"run": "53286503262"
+}
+]
+}
